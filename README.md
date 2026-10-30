@@ -1,122 +1,159 @@
-# DSH Plugins
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+  <img src="assets/banner-light.svg" alt="H-dsh plugins — seven plugins for the DeepSeek Harness desktop client" width="880">
+</picture>
 
-My self-built plugins for **DeepSeek Harness (DSH)** desktop — the Windows desktop client for
-DeepSeek's agent harness. Each subdirectory is one self-contained plugin package (**bundle**).
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
+  <img alt="DSH desktop 0.2.1-rc.3" src="https://img.shields.io/badge/DSH%20desktop-0.2.1--rc.3-4D6BFE?style=flat-square">
+  <img alt="7 plugins" src="https://img.shields.io/badge/plugins-7-4d5562?style=flat-square">
+  <img alt="Platform: Windows 11 and Web UI" src="https://img.shields.io/badge/platform-Windows%2011%20%2B%20Web%20UI-6e7781?style=flat-square">
+  <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e7781?style=flat-square">
+</p>
 
-**Language:** the plugins are written for a Chinese-language DSH UI, so their READMEs, settings labels
-and descriptions are in Chinese. Code and install steps are language-neutral.
+<h3 align="center">Seven plugins for one desktop client — the ones I actually use.</h3>
 
-> Tested on **DSH Desktop 0.2.1-rc.3**（Windows 11 · PowerShell 7.6）. See [Compatibility](#compatibility).
-
----
-
-## Plugins
-
-| Directory | Package name | What it does |
-|---|---|---|
-| [`font-theme/`](font-theme/README.md) | `h-dsh-font-theme` | 字体主题：界面字体与代码字体共 15 款，设置页下拉即切，刷新不闪回 |
-| [`tokens-stats/`](tokens-stats/README.md) | `h-dsh-tokens-stats` | Token 统计：侧栏入口，按时间段查看用量与缓存命中率 |
-| [`team-model/`](team-model/README.md) | `h-dsh-team-model` | 团队模型：给每个团队子代理单独指定模型、推理档位与预设 |
-| [`win-notify/`](win-notify/README.md) | `h-dsh-notify` | 系统通知：任务完成 / 提问 / 权限申请弹窗提醒，并注册 `win_notify` 工具 |
-| [`seedream/`](seedream/README.md) | `h-dsh-seedream` | AI 出图：Seedream（火山方舟）与千问双后端，出图前确认型号与分辨率 |
-| [`git-status/`](git-status/README.md) | `h-dsh-git-status` | 未提交提醒：未提交状态角标，一键把提交指令草稿填入输入框 |
-| [`project-overview/`](project-overview/README.md) | `h-dsh-project-overview` | 项目一览：把「记忆卡 / 交接件」收成一页纸看板，可改状态、复制引用 |
+<p align="center"><a href="#the-seven-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
 
 ---
+
+## What this is
+
+**DeepSeek Harness (DSH)** is DeepSeek's agent harness; this repo targets its desktop client for Windows.
+A DSH plugin is an ordinary npm-style package a *profile* loads at startup — a host half (`lib/index.js`)
+and, optionally, a browser half (`lib/client.js`).
+
+These seven are not samples. They are the plugins I run every day, cleaned up into self-contained
+packages: no paths into my machine, no hidden scripts, no private config.
+
+| Claim | What it means in practice |
+|---|---|
+| **Self-contained** | Scripts, assets and defaults ship inside the package. Nothing reaches back into a working directory. |
+| **Honest receipts** | Where the platform can report back (notification shown, permission granted, image saved), the plugin waits for the receipt — and says "degraded to an in-app banner" when it does not get one. |
+| **Overlay, not surgery** | Plugins mount through the profile's `file:` dependency and the patch layer. No host file is rewritten. |
+
+> [!NOTE]
+> The plugin ABI is **not frozen**. A DSH upgrade can break any of these; each plugin README states what it depends on, and the table below records what was tested.
+
+## The seven plugins
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="win-notify/icon-180.png" width="34" align="left"><b><a href="win-notify/README.md">win-notify</a></b> · v1.2.0<br><code>h-dsh-notify</code><br>任务完成、提问、权限申请、出错时弹提醒；注册 <code>win_notify</code> 工具</td>
+<td width="50%" valign="top"><img src="seedream/icon-180.png" width="34" align="left"><b><a href="seedream/README.md">seedream</a></b> · v0.1.0<br><code>h-dsh-seedream</code><br>Seedream（火山方舟）与千问双后端出图，出图前确认型号与分辨率</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="tokens-stats/icon-180.png" width="34" align="left"><b><a href="tokens-stats/README.md">tokens-stats</a></b> · v1.0.0<br><code>h-dsh-tokens-stats</code><br>侧栏入口，按时间段查看用量与缓存命中率</td>
+<td width="50%" valign="top"><img src="font-theme/icon-180.png" width="34" align="left"><b><a href="font-theme/README.md">font-theme</a></b> · v0.2.1<br><code>h-dsh-font-theme</code><br>界面与代码字体十五款，下拉即切，服务端首帧注入不闪回</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="team-model/icon-180.png" width="34" align="left"><b><a href="team-model/README.md">team-model</a></b> · v0.2.0<br><code>h-dsh-team-model</code><br>给每个团队子代理单独指定模型、推理档位与预设</td>
+<td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>未提交时显示角标，一键把提交指令草稿填进输入框</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="project-overview/icon-180.png" width="34" align="left"><b><a href="project-overview/README.md">project-overview</a></b> · v0.1.0<br><code>h-dsh-project-overview</code><br>把记忆卡与交接件收成一页看板，可改状态、复制引用</td>
+<td width="50%" valign="top">
+
+<sub><b>Platform</b><br>Windows 11 + Web UI；只有 `win-notify` 与 `git-status` 需要 Windows。</sub>
+
+</td>
+</tr>
+</table>
+
+Package names are `h-dsh-` + the directory name, except `win-notify` → `h-dsh-notify`. Nothing here is
+published to npm: install from this repo.
 
 ## Install
 
-A DSH plugin is an npm-style package whose `package.json` declares `dsh.bundle` (a configuration
-layer). Install it with the DSH CLI — it forwards to pnpm inside the target profile and then appends
-the bundle to `dsh.profile.bundles`:
+Plugins are installed into a **profile**, not globally.
 
 ```powershell
-# Prerequisites: Node.js + pnpm + the dsh CLI
-npm install -g @deepseek-ai/dsh pnpm
+$profile = "$env:USERPROFILE\.dsh\profiles\desktop"
+
+# 1. copy the plugin folder into the profile
+Copy-Item -Recurse .\win-notify "$profile\plugins\win-notify"
+
+# 2. add it to that profile's package.json (left side = the plugin's package name)
+#    "dependencies": { "h-dsh-notify": "file:plugins\\win-notify" }
+
+# 3. let the loader resolve it
+Set-Location $profile; pnpm install
+
+# 4. restart DSH, then open 设置 → 插件 and flip the switch
 ```
 
-**1 · From this repository** (clone once, then install the package you want):
+<details>
+<summary>What "restart" means here</summary>
 
-```powershell
-git clone https://github.com/PengWIN111/dsh-plugins.git
-dsh plugin --profile desktop add ./dsh-plugins/win-notify
-```
+Plugins with a browser half (`lib/client.js`) hot-reload and appear after a reload. Plugins that add
+host routes or register tools (`lib/index.js`) only load on a full DSH restart.
 
-**2 · From a packed tarball** (built artifacts, no install-time build permission needed):
+</details>
 
-```powershell
-cd dsh-plugins/win-notify
-pnpm pack                      # -> h-dsh-notify-0.1.0.tgz
-dsh plugin --profile desktop add ./h-dsh-notify-0.1.0.tgz
-```
+<details>
+<summary>Why <code>file:</code> and not npm</summary>
 
-**3 · From npm** (once a package is published there):
+There is no marketplace install for a local folder, and these packages are deliberately not on npm.
+A `file:` dependency keeps the install path explicit and auditable — and keeps each plugin's version
+independent from the rest of the family. Two plugins declare peer dependencies on the host's own
+`@deepseek-ai/*` packages; those ship with DSH, not with this repo.
 
-```powershell
-dsh plugin --profile desktop add h-dsh-notify
-```
-
-Then restart DSH and open **设置 → 插件**: the package appears as *已安装 / 未启用* — flip its switch.
-Plugins with a browser half (`lib/client.js`) hot-reload without a restart; host-side changes
-(`lib/index.js`) need a restart.
-
-### Verify it actually mounted
-
-Installing can succeed while the layer stays unmounted. Check the composed config:
-
-```powershell
-dsh --profile desktop --dump-config
-```
-
-You should see a row whose id/name is the package name (`h-dsh-*`). If it is missing, the usual cause
-is a package whose `files` allowlist dropped `cordis.patch.yml` or the entry module.
-
-> **Do not copy a plugin folder into the profile by hand.** pnpm's hoisted linker copies `file:`
-> dependencies as real directories and the bundle layer never gets registered — the plugin shows up as
-> installed but does nothing.
-
-Each plugin's README repeats the steps with its own extras (scripts, environment variables, external
-tools).
-
----
+</details>
 
 ## Compatibility
 
-- These plugins target the **DSH desktop plugin ABI** (host half exports `name` / `inject` / `apply` /
-  `Config`; client half registers through `window.__ModuleLoader__.load`). That ABI is not frozen —
-  a DSH upgrade can break a plugin, and each README states what it depends on.
-- Packages are named `h-dsh-*`. They are **not published to npm yet**; today the repository and packed
-  tarballs are the install sources.
-- Platform support:
+| | Windows 11 | Web UI | macOS / Linux |
+|---|---|---|---|
+| `h-dsh-notify` | ✅ toast + optional WinRT fallback | ✅ browser Notification | ⚠️ browser Notification only |
+| `h-dsh-seedream` | ✅ | ✅ | ✅ |
+| `h-dsh-tokens-stats` | ✅ | ✅ | ✅ |
+| `h-dsh-font-theme` | ✅ | ✅ | ✅ |
+| `h-dsh-team-model` | ✅ | ✅ | ✅ |
+| `h-dsh-git-status` | ✅ PowerShell probes | ⚠️ desktop-only badge | ❌ |
+| `h-dsh-project-overview` | ✅ | ✅ | ✅ |
 
-| Package | Platform | Extra requirements |
-|---|---|---|
-| `h-dsh-notify` | Windows only | Windows PowerShell 5.1 (ships with Windows) for the WinRT toast |
-| `h-dsh-git-status` | Windows | `git` on `PATH`; PowerShell for the prompt draft |
-| `h-dsh-seedream` | any | `ARK_API_KEY` (火山方舟) and/or `DASHSCOPE_API_KEY` (阿里云百炼) |
-| `h-dsh-project-overview` | any | expects the memory-card / handoff page layout described in its README |
-| `h-dsh-font-theme`, `h-dsh-tokens-stats`, `h-dsh-team-model` | any | — |
+Tested on **DSH Desktop 0.2.1-rc.3 · Windows 11 · PowerShell 7.6**. Anything newer is untested, not
+"unsupported" — each plugin README states the exact ABI surface it touches.
 
----
+## Design rules
 
-## Safety and data flow
+**1 · Self-contained or it does not ship.**
+A plugin that needs a path inside its author's machine is a broken plugin. Scripts live in `scripts/`,
+assets in the package, defaults in code.
 
-- **No telemetry, no phone-home.** Nothing in this repository sends data anywhere on its own.
-- **Network access is limited to the vendors you configure.** The only outbound calls are the image
-  backends in `h-dsh-seedream` (Volcengine Ark / Alibaba DashScope, using your own API key). Note that a
-  local reference image passed to `seedream_draw` is base64-encoded and uploaded to that endpoint.
-- **Local HTTP endpoints are unauthenticated.** `h-dsh-project-overview`, `h-dsh-git-status`,
-  `h-dsh-tokens-stats` and `h-dsh-notify` register routes on the DSH web server for their panels. They
-  are meant to be reached on `127.0.0.1` only; do not expose the DSH port to a network.
-- **Secrets stay on your machine.** API keys are read from environment variables or
-  `~/.dsh/.credentials.yaml`; no key is logged (scripts print only key length).
-- **Packaging hygiene.** Each package declares a `files` allowlist, so local build/deploy artifacts
-  (change logs, backups, screenshots) can never end up in a published tarball. The repository contains
-  no personal filesystem paths; a `pre-commit` hook enforces this for contributions
-  (`git config core.hooksPath .githooks`).
+**2 · Say what actually happened.**
+Notification shown? Permission granted? Image written to disk? If the platform gives a receipt, wait for
+it. If it does not, say so in the result instead of reporting success.
 
----
+**3 · Overlay the client, never rewrite it.**
+Everything goes through the profile's `file:` dependency and the patch layer, so uninstalling is deleting
+a line. When a host change is unavoidable, it is documented in the plugin README.
+
+**4 · Chinese-first UI, neutral internals.**
+The interface follows the DSH client's Chinese UI. Code, public comments and install steps stay
+language-neutral.
+
+## Status
+
+- All seven packages pass a syntax check, carry no secrets, and are MIT-licensed ([LICENSE](LICENSE)).
+- `project-overview` and `git-status` are the newest (0.1.0): usable daily, still missing polish.
+- Nothing is published to npm, and there is no release cadence — versions move when something breaks.
+
+<details>
+<summary>Roadmap</summary>
+
+- [x] Rename the whole family to `h-dsh-*` and strip every absolute path
+- [x] Self-contained `scripts/` for `notify` and `seedream`
+- [x] Icons for every package (`icon-180.png`)
+- [ ] Screenshots of the actual panels inside the desktop client
+- [ ] A marketplace index so `设置 → 插件 → Discover` can list this repo
+- [ ] Split host/client halves of the two 0.1.0 plugins
+
+</details>
 
 ## License
 
 [MIT](LICENSE) © 2026 PengWIN111
+
+<!-- Screenshot slot: the desktop panel for each plugin, captured from the real client, cropped to the
+     panel only and with session titles blurred out. Placeholder on purpose: no dead links. -->

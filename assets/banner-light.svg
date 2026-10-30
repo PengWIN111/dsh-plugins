@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="250" viewBox="0 0 880 250" role="img" aria-label="H-dsh plugins — seven plugins for the DeepSeek Harness desktop client">
+  <rect width="880" height="250" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="879" height="249" fill="none" stroke="#E6E9EE"/>
+
+  <text x="40" y="54" font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, monospace" font-size="11" letter-spacing="2.2" fill="#98A2B3">DEEPSEEK HARNESS · DESKTOP PLUGINS</text>
+
+  <text x="40" y="122" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="46" font-weight="700" letter-spacing="-1.4" fill="#11161F">H–dsh</text>
+  <text x="188" y="122" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="400" letter-spacing="-0.2" fill="#4B5563">plugins</text>
+
+  <text x="40" y="160" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="14.5" fill="#4B5563">Seven self-built plugins for the DSH desktop client.</text>
+  <text x="40" y="182" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="14.5" fill="#4B5563">Notifications, images, stats, type, team, git, board.</text>
+
+  <text x="40" y="216" font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, monospace" font-size="11" letter-spacing="0.6" fill="#98A2B3">MIT · DSH DESKTOP 0.2.1-rc.3 · WINDOWS 11 + WEB UI · NO NPM PUBLISH</text>
+
+  <line x1="452" y1="56" x2="452" y2="196" stroke="#E6E9EE"/>
+  <g transform="translate(452,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><path d="M80 158 V140 c0-30 16-52 48-52 s48 22 48 52 v18"/><path d="M66 158 h124"/></g>
+  <g stroke="#F59E0B" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#F59E0B"><path d="M120 74 a8 8 0 0 1 16 0"/><path d="M112 172 a16 16 0 0 0 32 0"/></g>
+</g>
+  <g transform="translate(511,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><rect x="68" y="88" width="120" height="96" rx="18" stroke-width="16"/><path d="M82 166 l28-32 16 18 14-14 26 28" stroke-width="16"/></g>
+  <g stroke="#A855F7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#A855F7"><circle cx="101" cy="120" r="10" fill="currentColor" stroke="none"/></g>
+</g>
+  <g transform="translate(570,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><path d="M96 160 V108" stroke-width="22"/><path d="M160 160 V124" stroke-width="22"/></g>
+  <g stroke="#14B8A6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#14B8A6"><path d="M128 160 V84" stroke-width="22"/></g>
+</g>
+  <g transform="translate(629,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><path d="M76 152 L128 72 L180 152"/><path d="M100 124 H156"/></g>
+  <g stroke="#4D6BFE" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#4D6BFE"><path d="M84 190 H172" stroke-width="16"/></g>
+</g>
+  <g transform="translate(688,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><path d="M128 108 V78" stroke-width="14"/><path d="M111 139 L86 154" stroke-width="14"/><path d="M145 139 L170 154" stroke-width="14"/><circle cx="128" cy="64" r="12" fill="currentColor" stroke="none"/><circle cx="72" cy="160" r="12" fill="currentColor" stroke="none"/><circle cx="184" cy="160" r="12" fill="currentColor" stroke="none"/></g>
+  <g stroke="#EC4899" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#EC4899"><circle cx="128" cy="128" r="20" fill="currentColor" stroke="none"/></g>
+</g>
+  <g transform="translate(747,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><path d="M100 88 V168"/><path d="M100 128 C136 128 156 112 156 88"/><circle cx="100" cy="76" r="15" stroke-width="15"/><circle cx="100" cy="180" r="15" stroke-width="15"/></g>
+  <g stroke="#22C55E" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#22C55E"><circle cx="156" cy="88" r="15" fill="currentColor" stroke-width="15"/></g>
+</g>
+  <g transform="translate(806,96) scale(0.187500)">
+  <rect width="256" height="256" rx="58" fill="#ffffff"/>
+  <rect x="1" y="1" width="254" height="254" rx="57" fill="none" stroke="#101828" stroke-opacity="0.16" stroke-width="2"/>
+  <g stroke="#11161F" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#11161F"><rect x="72" y="72" width="47" height="47" rx="11" fill="currentColor" stroke="none"/><rect x="137" y="137" width="47" height="47" rx="11" fill="currentColor" stroke="none"/></g>
+  <g stroke="#F97316" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" style="color:#F97316"><rect x="137" y="72" width="47" height="47" rx="11" stroke-width="16"/><rect x="72" y="137" width="47" height="47" rx="11" stroke-width="16"/></g>
+</g>
+  <text x="452" y="84" font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, monospace" font-size="10" letter-spacing="1.4" fill="#98A2B3">SEVEN PACKAGES · h-dsh-*</text>
+  <text x="452" y="170" font-family="ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, monospace" font-size="10" letter-spacing="1.2" fill="#98A2B3">0.1.0 — 1.2.0 · SELF-CONTAINED</text>
+</svg>
