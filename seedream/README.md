@@ -66,7 +66,7 @@ node "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\h-dsh-seedream\scripts
 |---|---|
 | DSH | Desktop 0.2.1 系列 |
 | 运行期 Node | **≥ 18**（脚本用全局 `fetch`；DSH 自带运行时满足） |
-| 操作系统 | 平台中立（脚本是纯 Node；默认输出目录用了中文名，换平台请写绝对路径） |
+| 操作系统 | 平台中立（脚本是纯 Node；默认输出目录相对工作区，换平台建议写绝对路径） |
 | 网络 | 需要能访问 `ark.cn-beijing.volces.com`（火山方舟）与 `dashscope.aliyuncs.com`（阿里云百炼），看你用哪个后端 |
 | 环境变量 / API Key | `ARK_API_KEY`、`DASHSCOPE_API_KEY`（至少备一个；放法见上） |
 | 计费 | 真实计费：出图按官方单价扣费，`--n` 越大越贵 |
@@ -141,7 +141,7 @@ node <script> "<prompt>" --json --model <model> --size <size> --n <n> [--image <
 | `scriptPath` | string | 留空 ⇒ 插件自带 `scripts/draw.cjs` | 换成自己的 Seedream 脚本时填（相对 `workspaceRoot` 或绝对路径）；**指向不存在的文件会在加载期报错** |
 | `qwenScriptPath` | string | 留空 ⇒ 插件自带 `scripts/qwen-draw.cjs` | 同上，千问链路；不存在只在真用到千问时报错 |
 | `workspaceRoot` | string | 留空 ⇒ `workspaceRegistry` → `DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` → 当前目录 | 工作区根：相对脚本路径 / `outDir` 的解析基准，也是脚本子进程的 `cwd` |
-| `outDir` | string | 工作区下的 `交付/Seedream出图` | 出图落盘目录（两个后端共用）；相对路径按 `workspaceRoot` 解析 |
+| `outDir` | string | 工作区下的 `seedream-out` | 出图落盘目录（两个后端共用）；相对路径按 `workspaceRoot` 解析。想按自己的目录习惯放（例如 `交付\Seedream出图`），在 config 里写即可 |
 | `defaultModel` | string | `lite` | 未显式传 `model` 时使用；必须是 `lite` / `pro` / `4-5` / `4-0` / `qwen-3.0-pro` / `qwen-3.0` 之一，否则**加载期报错** |
 | `defaultSize` | string | `2K` | 未显式传 `size` 时使用 |
 | `timeoutSec` | number | `300` | 单次出图超时（秒）；必须为正数，超时会终止子进程 |
@@ -168,7 +168,7 @@ node <script> "<prompt>" --json --model <model> --size <size> --n <n> [--image <
 - 千问固定 PNG（传 `format=jpeg` 会被拦）；Seedream `4.x` 只有 jpeg。
 - 出图**真实计费**：工具标了 `isConcurrencySafe: false`，同一时间只跑一个出图任务；`--n` 越大越贵。
 - 需要 DSH 的 `tools` / `subprocess` 服务；弹窗需要 `userQuestions`，内嵌需要 `attachments` —— 后两者都可降级，缺了不报错，只是少了「确认」或「内嵌」这一块，结果里会注明。
-- 默认输出目录相对 `workspaceRoot`（中文名，见上表），**会随插件默认值变化，以你 `config.outDir` 的设置为准**；脚本示例按 Windows 路径习惯书写，脚本本身是纯 Node，跨平台可用（换平台请把路径写成绝对路径）。
+- 默认输出目录相对 `workspaceRoot`（默认 `seedream-out`，见上表），**会随插件默认值变化，以你 `config.outDir` 的设置为准**；脚本示例按 Windows 路径习惯书写，脚本本身是纯 Node，跨平台可用（换平台请把路径写成绝对路径）。
 - 改 `lib/client.js` 由客户端 HMR 生效，不用重启；改 `lib/index.js`（host 半身）需重启；改 `scripts/*.cjs` 不用重启（每次出图都是新起的子进程，下次出图即生效）。
 - 在 DSH Desktop 0.2.1 系列 + Node 18 以上的 DSH 运行时上验证。
 

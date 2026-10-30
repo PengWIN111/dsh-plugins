@@ -8,7 +8,7 @@
     - id: h-dsh-seedream
       name: h-dsh-seedream
       config:
-        outDir: 交付\Seedream出图
+        outDir: seedream-out
         defaultModel: lite
         defaultSize: 2K
         confirmBeforeDraw: true

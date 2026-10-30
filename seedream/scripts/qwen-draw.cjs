@@ -32,8 +32,8 @@ const os = require('node:os')
 // 工作区根由环境变量给出，缺省回退当前工作目录（插件调用时总会显式传 --out 绝对路径）。
 const WORKSPACE_ROOT = process.env.DSH_WORKSPACE || process.env.DSH_WORKSPACE_ROOT || process.cwd()
 const ENDPOINT = 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation'
-// 落盘目录与 Seedream 一致（用户 2026-09-18 拍板「沿用 交付\Seedream出图」）。
-const DEFAULT_OUT = path.join(WORKSPACE_ROOT, '交付', 'Seedream出图')
+// 落盘目录与 Seedream 共用同一个默认目录（两后端产物集中一处，便于统一管理）。
+const DEFAULT_OUT = path.join(WORKSPACE_ROOT, 'seedream-out')
 
 /**
  * 模型档案。
@@ -211,7 +211,7 @@ ${C.bold('千问出图')} · 阿里云百炼 DashScope（同步接口）
   --timeout <秒>             单次请求超时，默认 300
 
 落盘
-  --out <目录>               默认 交付\\Seedream出图（与 Seedream 同目录）
+  --out <目录>               默认 <工作区>\\seedream-out（与 Seedream 同目录）
   --name <前缀>              文件名前缀，默认 qwen
 
 其它

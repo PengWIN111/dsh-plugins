@@ -30,7 +30,7 @@ const os = require('node:os')
 // 工作区根由环境变量给出，缺省回退当前工作目录（插件调用时总会显式传 --out 绝对路径）。
 const WORKSPACE_ROOT = process.env.DSH_WORKSPACE || process.env.DSH_WORKSPACE_ROOT || process.cwd()
 const ENDPOINT = 'https://ark.cn-beijing.volces.com/api/v3/images/generations'
-const DEFAULT_OUT = path.join(WORKSPACE_ROOT, '交付', 'Seedream出图')
+const DEFAULT_OUT = path.join(WORKSPACE_ROOT, 'seedream-out')
 
 /** 模型档案：id / 支持的尺寸档 / 是否支持组图 / 输出格式 */
 const MODELS = {
@@ -202,7 +202,7 @@ ${C.bold('Seedream 出图')} · 火山方舟 Ark Images API
   --timeout <秒>             单次请求超时，默认 300
 
 落盘
-  --out <目录>               默认 交付\\Seedream出图（相对路径按工作区根解析）
+  --out <目录>               默认 <工作区>\\seedream-out（相对路径按工作区根解析）
   --name <前缀>              文件名前缀，默认 seedream
 
 其它

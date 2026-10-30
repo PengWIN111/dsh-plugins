@@ -216,4 +216,5 @@ if (-not $toastOk -and -not $playWav) {
 }
 
 # toastOk= / balloon= 是插件判定成败的唯一依据（exit code 恒为 0，不可用作判据）
-Write-Output "notify: Title=$Title Sound=$Sound playWav=$playWav loop=$playLoop aumid=$aumidLiteral toastShownAt=$toastShownAt ps51Exit=$ps51Exit toastOk=$toastOk balloon=$balloon"
+# 注意：本行会被宿主以 legacy-out: 写进日志，故只放判据字段——$Title / $Message 可能含任务摘要，不打。
+Write-Output "notify: Sound=$Sound playWav=$playWav loop=$playLoop aumid=$aumidLiteral toastShownAt=$toastShownAt ps51Exit=$ps51Exit toastOk=$toastOk balloon=$balloon"

@@ -8,12 +8,26 @@ import { join } from 'node:path'
 import { readdirSync, readFileSync, statSync, existsSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs'
 import { zstdDecompressSync } from 'node:zlib'
 
-/** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行 */
+function isLoopbackName(h) {
+  return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]'
+}
+
+/** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行。 */
 function originAllowed(req) {
   const o = req.headers && req.headers.origin
   if (!o) return true
-  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' }
-  catch { return false }
+  try { return isLoopbackName(new URL(o).hostname) } catch { return false }
+}
+
+/**
+ * 回环守卫：Host 头必须是回环主机名。
+ * 桌面端页面（127.0.0.1:PORT）恒满足；curl 不带 Origin 也能过 originAllowed，故必须另加这一道。
+ * 用局域网 IP 打开桌面端时面板会 403——与写请求（M3 守卫）同口径。
+ */
+function loopbackHost(req) {
+  const h = req.headers && req.headers.host
+  if (typeof h !== 'string' || !h) return false
+  try { return isLoopbackName(new URL('http://' + h).hostname) } catch { return false }
 }
 
 export const name = 'h-dsh-tokens-stats'
@@ -342,9 +356,9 @@ function buildSummary(range, now) {
 export function apply(ctx) {
   const { webServer } = ctx
   const handler = async (req, res) => {
-    if (!originAllowed(req)) {
+    if (!originAllowed(req) || !loopbackHost(req)) {
       res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' })
-      res.end(JSON.stringify({ ok: false, error: 'cross-origin request rejected' }))
+      res.end(JSON.stringify({ ok: false, error: 'request rejected: loopback only' }))
       return
     }
     try {

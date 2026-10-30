@@ -5,17 +5,17 @@
 //   解析其 JSON 输出拿到落盘路径与实测像素，再投影成
 //   ① output.render（模型可见的自然语言）② output.presentationMeta（卡片回放数据）。
 //
-// 图片显示（用户 2026-09-15 拍板「自动出现」）：仿 dsh-tool-fs 的 read_image——
+// 图片显示（设计取舍：出图后自动出现在会话里，不用手动打开）：仿 dsh-tool-fs 的 read_image——
 //   用 ctx.attachments.saveImage() 把落盘的 PNG 存成附件，output.render 返回
 //   [文本信封, image 块]，平台持久化后下发给 client，会话里自动出现图。
 //
-// ⚠ 两条踩过的坑（2026-09-15 两次打崩 DSH）：
+// ⚠ 两条加载期陷阱（踩过一次，代价是整个服务起不来）：
 //
 //   ① **配置必须走 `apply(ctx, config)` 的第二参数，不能读 `ctx.config`**。
 //      cordis 的上下文代理对未注入的属性直接抛
 //      `cannot get property "config" without inject`（cordis/lib/index.js:675），
 //      而插件加载期抛错 = **整个服务器起不来**。
-//      官方范式（本机先例 `dsh-agent-tool-presentation`、`dsh-doc`）：
+//      官方范式（参考内置插件 `dsh-agent-tool-presentation`、`dsh-doc`）：
 //      用 schemastery 声明并**导出 `Config`**，`apply(ctx, config)` 接收已校验的配置。
 //
 //   ② **input 的 parameters 与 output.schema 是两套 DSL，`required` 待遇不同**：
@@ -25,12 +25,12 @@
 //      ⇒ output.schema 只写 type/properties/additionalProperties/items/enum/const；
 //        必填性在 execute 里自己校验。
 //
-// 2026-09-18 扩展：**一个工具、两个后端**（用户拍板「并进 seedream_draw 的 model 枚举」）。
+// 扩展：**一个工具、两个后端**（千问档位并进 seedream_draw 的 model 枚举，不另起一套工具）。
 //   model 枚举里除 Seedream 档位，另加千问档位（qwen-3.0-pro / qwen-3.0，走
 //   包内自带的 `scripts\qwen-draw.cjs` → 阿里云百炼 DashScope）。host 只按前缀路由脚本，
 //   两条链路的 JSON 输出契约完全一致（ok/model/size/n/elapsedMs/files/images）。
 //
-// 同轮新增「**出图前弹窗确认**」（用户要求：「每次画图前弹出选项由我确认模型型号和出图分辨率」）：
+// 「**出图前弹窗确认**」（设计取舍：型号与分辨率当场定下来，避免非法组合与误扣费）：
 //   工具内部直接调平台问答 seam `ctx.userQuestions.ask()`（与内置 ask_user_question 同一个 seam），
 //   先问型号、再按该型号给合法分辨率选项（两问两弹窗，避免出现非法组合）。
 //   依据：`dsh-user-questions\README.zh.md:29`（`ask(request)` 派发回答者 waterfall）、
@@ -236,11 +236,11 @@ function resolveConfig(raw, ctx) {
     scriptPath: pick(c.scriptPath, ''),
     qwenScriptPath: pick(c.qwenScriptPath, ''),
     workspaceRoot: pick(c.workspaceRoot, ''),
-    outDir: pick(c.outDir, path.join('交付', 'Seedream出图')),
+    outDir: pick(c.outDir, 'seedream-out'),
     defaultModel: pick(c.defaultModel, 'lite'),
     defaultSize: pick(c.defaultSize, '2K'),
     timeoutSec: Number.isFinite(c.timeoutSec) ? c.timeoutSec : 300,
-    // 默认开：出图前弹窗确认（用户 2026-09-18 要求）；显式 false 才关。
+    // 默认开：出图前弹窗确认（防误扣费）；显式 false 才关。
     confirmBeforeDraw: c.confirmBeforeDraw === undefined ? true : c.confirmBeforeDraw !== false,
   }
   if (!MODEL_KEYS.includes(cfg.defaultModel)) {
@@ -289,7 +289,7 @@ function normalizeSize(size) {
 }
 
 // ---------------------------------------------------------------------------
-// 出图前弹窗确认（用户 2026-09-18 要求：「每次画图前弹出选项由我确认模型型号和出图分辨率」）
+// 出图前弹窗确认（设计取舍：型号与分辨率都由用户当场定，流程见下）
 //
 // 走平台问答 seam `ctx.userQuestions.ask()`（与内置 ask_user_question 同一个 seam）：
 //   - 第 1 问型号：列全部档位（两族都列），请求里给的型号排首位并标「推荐」；
@@ -645,7 +645,7 @@ export function apply(ctx, config) {
     async execute(args, exec) {
       const requested = validateArgs(args, cfg)
 
-      // ① 出图前弹窗确认（型号 + 分辨率）——用户 2026-09-18 要求；无问答通道时降级为请求参数。
+      // ① 出图前弹窗确认（型号 + 分辨率）；无问答通道时降级为请求参数。
       const picked = await confirmWithUser(ctx, exec, cfg, requested)
       // 张数不在弹窗里问 ⇒ 若弹窗选中的档位出不了这么多张（如 Pro 只能 1 张），
       // 收敛到该档上限并注明（让用户为「忘了 n」再答一次弹窗不值当）。

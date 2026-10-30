@@ -76,7 +76,7 @@ dsh plugin --profile desktop add h-dsh-tokens-stats
 - **读**：本地 DSH 会话日志（`%USERPROFILE%\.dsh` 下的会话目录，或 `DSH_HOME` 指向的位置）；只解析 `assistant/message` 里自带的 `usage` 数字。
 - **写**：只有一份本地账本缓存 `%USERPROFILE%\.dsh\storages\tokens-stats\ledger.json`（原子替换写入，随时可删，删掉下次重扫）。
 - **不发网络请求**：数字不进模型、不进对话、不回传任何远端；统计数字只经本地 HTTP 返回给浏览器。
-- 本地 HTTP 路由无鉴权，只应在 `127.0.0.1` 回环地址下使用。
+- 本地 HTTP 路由**无账号鉴权**，但强制只认回环：`Origin`（若有）与 `Host` 都必须是回环主机名（`127.0.0.1` / `localhost` / `[::1]`），否则 403。因此经局域网 IP 打开桌面端时面板不工作（与写请求同口径）。接口会返回 `provider` / `model` 名，属「本机同用户可见」，不做脱敏。
 
 ## 依赖与限制
 
@@ -88,7 +88,7 @@ dsh plugin --profile desktop add h-dsh-tokens-stats
 - 口径：**总 token** = 输入未命中 + 缓存命中 + 写缓存 + 输出（「输出」卡只算输出，推理 token 在 tooltip 明细里另标）；**缓存命中率** = 缓存命中 /（缓存命中 + 输入未命中），按 token 计。
 - **只给 token 数，不折算成钱**：没有价格表，不显示费用。
 - 时间分桶按**浏览器本地时区**；范围外的样本与未来时间槽会被丢弃（每个时间段固定留满空槽，柱状图宽度稳定）。
-- API 路由**无鉴权**，只应在 `127.0.0.1` 回环地址下使用；不提供写操作，全部是 GET。
+- API 路由**无账号鉴权**，但只服务回环 + 同源请求（细则见「数据去向与隐私」）；不提供写操作，全部是 GET。
 - 侧栏入口靠 `sidebar.footer.action` 槽注册后**把按钮节点移进设置按钮所在容器**来并排（配 MutationObserver 兜底），DSH 侧栏结构调整时可能错位。
 - 客户端热更新免重启；改 `lib/index.js`（host 半身）需重启。
 
