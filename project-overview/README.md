@@ -15,33 +15,56 @@ Turns a folder of Markdown status pages into a single-page project board: it par
 
 ## 安装
 
-同仓根 README 的标准步骤：
+官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
 
-1. 把本目录拷到 profile 的插件目录：
+前置：DSH Desktop **至少启动过一次**（首次启动才会建好 `desktop` profile），**执行安装命令前先完全退出 DSH**。三种通道任选，按当前可用性排序；包名 `h-dsh-project-overview`。
 
-   ```
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\project-overview\
-   ```
+**① 从本仓本地目录装（现在就能用）**
 
-2. 在该 profile 的 `package.json` 里声明依赖（左边必须等于本包 `name`）：
+```powershell
+git clone <仓库地址> dsh-plugins
+cd dsh-plugins
+dsh plugin --profile desktop add ./project-overview
+```
 
-   ```jsonc
-   "dependencies": { "h-dsh-project-overview": "file:plugins\\project-overview" }
-   ```
+**② tarball（离线分发 / 内网传递）**
 
-3. 在 profile 目录内执行 `pnpm install`，重启 DSH，打开 **设置 → 插件**，把本插件的开关打开。
+```powershell
+cd project-overview
+pnpm pack                        # 产出 h-dsh-project-overview-0.1.0.tgz
+dsh plugin --profile desktop add ./h-dsh-project-overview-0.1.0.tgz
+```
 
-4. 本插件特有的一步：**让插件知道你的工作区根**。不写也能用——插件按 `workspaceRegistry` 列出的工作区、`DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` 环境变量的顺序自动解析（桌面端进程的 cwd 是 profile 目录，靠它猜不到）。要钉死就在 profile 层 patch 里用同 id 的行覆盖：
+**③ npm（发布后可用）**
 
-   ```yaml
-   - insert:
-       - id: h-dsh-project-overview
-         name: h-dsh-project-overview
-         config:
-           workspaceRoot: <你的工作区根目录>
-   ```
+```powershell
+dsh plugin --profile desktop add h-dsh-project-overview
+```
 
-   注意 **id 级覆盖是整份替换、不深合并**：包内 patch 只声明了这一行、没有其它 `config:` 键，所以覆盖它不会丢东西。
+装完**重启 DSH**，打开 **设置 → 插件**（或侧栏「插件」页），确认它已安装、开关是开的。
+
+本插件还有一步：**让插件知道你的工作区根**。不写也能用——插件按 `workspaceRegistry` 列出的工作区、`DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` 环境变量的顺序自动解析（桌面端进程的 cwd 是 profile 目录，靠它猜不到）。要钉死就在 profile 层 patch 里用同 id 的行覆盖：
+
+```yaml
+- insert:
+    - id: h-dsh-project-overview
+      name: h-dsh-project-overview
+      config:
+        workspaceRoot: <你的工作区根目录>
+```
+
+注意 **id 级覆盖是整份替换、不深合并**：包内 patch 只声明了这一行、没有其它 `config:` 键，所以覆盖它不会丢东西。
+
+## 前置条件
+
+| 项目 | 要求 |
+|---|---|
+| DSH | Desktop 0.2.1 系列 |
+| 操作系统 | 平台中立 |
+| 宿主能力 | 需要 `webServer` 服务（桌面端自带；缺它插件在加载期直接抛错） |
+| 外部命令 | 系统 `git`（**只在删除页前的预检用**；不用删除功能就不需要） |
+| 工作区 | 需已有一个工作区根目录，且（若要看到卡片）里面有 `记忆库/` 与 `交接/` 两个目录 |
+| 环境变量 / API Key | 无。可选 `DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` 兜底工作区根 |
 
 ## 使用
 
@@ -63,6 +86,23 @@ Turns a folder of Markdown status pages into a single-page project board: it par
 - **扫描面**：工作区顶层两个固定目录 —— 卡片目录 `记忆库` 下的 `*.md`（不递归）、交接目录 `交接` 下的 `当前-*.md`。
 - **不进看板**：`README.md` / `索引.md` / `模板.md`、子目录、交接目录里 `当前-*.md` 以外的文件（带日期的旧件、执行状态更新件等），以及**没有 `> 工作：` 行的页**（记为「未登记」，页脚只报数量；`list` 接口的 `skipped` 会逐条点名）。
 - 状态写成别的词、或日期不是 `YYYY-MM-DD` ⇒ 该页不计入看板；`在做` 没写下一步、`在等` 没写等谁 ⇒ 打「卡住」标签。
+
+### 第一次打开是空的：怎么开始
+
+看板**没有示例数据，也不会自动建页**——它只认工作区顶层两个目录：卡片目录 `记忆库/` 下的 `*.md`（不递归）与交接目录 `交接/` 下的 `当前-*.md`。所以在一个陌生工作区里首次打开，页面上就是空的（若目录里有 md 但没工作行，页脚会报「另有 N 页没有工作行」）。
+
+最小起手式（在工作区根执行）：
+
+```powershell
+mkdir 记忆库, 交接 -Force
+@'
+# 我的第一个项目
+
+> 工作：在做（下一步：把这件事推进到可验收）
+'@ | Set-Content -Encoding utf8 记忆库\示例项目.md
+```
+
+回到看板（或等 10 秒轮询 / 点「刷新」），这张卡会出现在「在做」筛选下。之后照下面的页格式继续写就行。
 
 ### 日常操作
 
@@ -147,6 +187,15 @@ Turns a folder of Markdown status pages into a single-page project board: it par
 | 字段 | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `workspaceRoot` | string | 无 —— 依次回退到 `workspaceRegistry` 列出的工作区、`DSH_WORKSPACE`、`DSH_WORKSPACE_ROOT` | **用户自行设置**：你的工作区根目录，必须是已存在的目录；相对路径的解析基准 |
+
+## 数据去向与隐私
+
+**只读写你自己的工作区，不联网。**
+
+- 读：工作区里 `记忆库/*.md` 与 `交接/当前-*.md`（只读页首 8 KB 找工作行；展开详情时读整页，>200 KB 或勾了「敏感信息声明」的页不返回正文）。
+- 写：只有你点的那三个操作会改页文件——改工作状态行、改复核日、归档/删除（删除前跑 `git` 预检），**不自动 commit**。
+- 本地三条路由 `/api/project-overview/{list,detail,action}` **无鉴权**，只应在 `127.0.0.1` 回环地址下使用：同机程序能调用 `action` 改页。
+- 无遥测、无远端请求：页内容与摘要都不出本地。
 
 ## 依赖与限制
 

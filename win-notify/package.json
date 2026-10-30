@@ -7,6 +7,13 @@
     "deepseek-harness"
   ],
   "license": "MIT",
+  "files": [
+    "lib",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "main": "lib/index.js",
   "exports": {

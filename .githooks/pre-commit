@@ -1,0 +1,63 @@
+#!/bin/sh
+# 提交前护栏 · 2026-10-30
+# 目的：把「本机绝对路径 / 密钥 / 内部过程件」挡在提交之外——这三类一旦进了公开历史，
+#       删文件也删不掉，只能 rewrite history。
+# 启用（clone 后跑一次）：git config core.hooksPath .githooks
+#
+# 判据取舍：
+#   · 只查「本次暂存的新增/修改内容」（git diff --cached），不扫全树 —— 没改的文件不该挡住无关提交。
+#   · 路径类命中一律拦：C:\Users\ / /Users/ / .dsh\profiles 都是本机指纹，任何文件里都不该出现（README 里
+#     的正规写法是用 %USERPROFILE% 或 ~ 这种通用变量）。
+#   · 密钥类只认高信号前缀，避免把文档里 `Authorization: Bearer <placeholder>` 这类说明误杀。
+#   · 内部件按文件名拦：本地改动.md / backups / *.jsonl 是部署副本的施工件，从不该进仓。
+#   · 发现即退出 1，并把命中位置打出来（不打印命中内容的完整值，避免二次泄露）。
+
+set -u
+
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+# ① 文件名黑名单
+for f in $staged; do
+  case "$f" in
+    本地改动.md|*/本地改动.md|backups/*|*/backups/*|backup-*/*|*/backup-*/*|*.jsonl|*.bak|*.bak-*|.env|.env.*)
+      echo "[pre-commit] 拒绝：内部过程件不该进仓 -> $f"
+      fail=1
+      ;;
+  esac
+done
+
+# ② 内容扫描：本机路径 + 高信号密钥前缀
+#    用 git grep 只看暂存的 blob，避免读到工作区里未暂存的其它改动。
+#    ⚠ 必须排除 .githooks/ 自身：本文件里就写着这些正则的字面量，否则 hook 会拦住自己的提交。
+scan_staged=$(printf '%s\n' "$staged" | grep -v '^\.githooks/' || true)
+hits=""
+# ERE 里 `\\` 才等于一个反斜杠：要匹配 Windows 路径 C:\Users\ 就写成 C:\\Users\\
+[ -n "$scan_staged" ] && hits=$(git grep --cached -n -I -E \
+  'C:\\Users\\|C:/Users/|/Users/[A-Za-z0-9._-]+/|\.dsh\\profiles|\.dsh/profiles|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9]{24,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}' \
+  -- $scan_staged 2>/dev/null)
+
+if [ -n "$hits" ]; then
+  echo "[pre-commit] 拒绝：暂存内容命中了本机路径或密钥模式（只显示位置，不回显值）："
+  echo "$hits" | sed 's/^\(.\{0,160\}\).*/\1/'
+  fail=1
+fi
+
+# ③ 兜底提示：package.json 缺 files 白名单不是错误（有些包故意不带），但要提醒一句
+for f in $staged; do
+  case "$f" in
+    */package.json)
+      if ! git show ":$f" 2>/dev/null | grep -q '"files"'; then
+        echo "[pre-commit] 提示：$f 没有 files 白名单（发布包应补，见 交付\\插件发布-可移植性与隐私做法-20261030.md）"
+      fi
+      ;;
+  esac
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo ""
+  echo "[pre-commit] 提交已阻止。确属误判时：git commit --no-verify（并在这里补规则，别绕过第二次）"
+  exit 1
+fi
+exit 0

@@ -17,36 +17,59 @@ Registers a `seedream_draw` tool that generates images through two switchable ba
 
 ## 安装
 
-同仓根 README 的标准步骤：
+官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
 
-1. 把本目录拷到 profile 的插件目录：
+前置：DSH Desktop **至少启动过一次**（首次启动才会建好 `desktop` profile），**执行安装命令前先完全退出 DSH**。三种通道任选，按当前可用性排序；包名 `h-dsh-seedream`。
 
-   ```
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\seedream\
-   ```
+**① 从本仓本地目录装（现在就能用）**
 
-2. 在该 profile 的 `package.json` 里声明依赖（左边必须等于本包 `name`）：
+```powershell
+git clone <仓库地址> dsh-plugins
+cd dsh-plugins
+dsh plugin --profile desktop add ./seedream
+```
 
-   ```jsonc
-   "dependencies": { "h-dsh-seedream": "file:plugins\\seedream" }
-   ```
+**② tarball（离线分发 / 内网传递）**
 
-3. 在 profile 目录内执行 `pnpm install`，重启 DSH，打开 **设置 → 插件**，把本插件的开关打开。
+```powershell
+cd seedream
+pnpm pack                        # 产出 h-dsh-seedream-0.1.0.tgz
+dsh plugin --profile desktop add ./h-dsh-seedream-0.1.0.tgz
+```
 
-4. 本插件特有的两件事：
+**③ npm（发布后可用）**
 
-   1. **给 Key**（必须自备，插件与脚本都不打印它）：`ARK_API_KEY`（Seedream / 火山方舟）、`DASHSCOPE_API_KEY`（千问 / 阿里云百炼）。三种放法任选，脚本按顺序找：
-      - 环境变量：`ARK_API_KEY`（也认 `SEEDREAM_API_KEY` / `VOLC_ARK_API_KEY`）、`DASHSCOPE_API_KEY`（也认 `QWEN_API_KEY` / `ALIYUN_API_KEY`）
-      - `~/.dsh/.credentials.yaml`（Windows 即 `%USERPROFILE%\.dsh\.credentials.yaml`）
-      - `~/.dsh/.env` 里的 `ARK_API_KEY=xxx` / `DASHSCOPE_API_KEY=xxx`
-   2. **确认工作区根**（`outDir` 等相对路径的基准）：不写也行——插件按 `workspaceRegistry` → `DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` → 当前目录的顺序自动解析；想钉死就在 patch 的 `config:` 里写 `workspaceRoot`。
+```powershell
+dsh plugin --profile desktop add h-dsh-seedream
+```
 
-   自检不用开 DSH，直接跑脚本：
+装完**重启 DSH**，打开 **设置 → 插件**（或侧栏「插件」页），确认它已安装、开关是开的。
 
-   ```powershell
-   node "%USERPROFILE%\.dsh\profiles\desktop\plugins\seedream\scripts\draw.cjs" --check-key
-   node "%USERPROFILE%\.dsh\profiles\desktop\plugins\seedream\scripts\qwen-draw.cjs" --check-key
-   ```
+装好后本插件还有两件事：
+
+1. **给 Key**（必须自备，插件与脚本都不打印它）：`ARK_API_KEY`（Seedream / 火山方舟）、`DASHSCOPE_API_KEY`（千问 / 阿里云百炼）。三种放法任选，脚本按顺序找：
+   - 环境变量：`ARK_API_KEY`（也认 `SEEDREAM_API_KEY` / `VOLC_ARK_API_KEY`）、`DASHSCOPE_API_KEY`（也认 `QWEN_API_KEY` / `ALIYUN_API_KEY`）
+   - `~/.dsh/.credentials.yaml`（Windows 即 `%USERPROFILE%\.dsh\.credentials.yaml`）
+   - `~/.dsh/.env` 里的 `ARK_API_KEY=xxx` / `DASHSCOPE_API_KEY=xxx`
+2. **确认工作区根**（`outDir` 等相对路径的基准）：不写也行——插件按 `workspaceRegistry` → `DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` → 当前目录的顺序自动解析；想钉死就在 patch 的 `config:` 里写 `workspaceRoot`。
+
+自检不用开 DSH，直接跑随包脚本（装好的位置在 profile 的 `node_modules\h-dsh-seedream\scripts\`）：
+
+```powershell
+node "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\h-dsh-seedream\scripts\draw.cjs" --check-key
+node "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\h-dsh-seedream\scripts\qwen-draw.cjs" --check-key
+```
+
+## 前置条件
+
+| 项目 | 要求 |
+|---|---|
+| DSH | Desktop 0.2.1 系列 |
+| 运行期 Node | **≥ 18**（脚本用全局 `fetch`；DSH 自带运行时满足） |
+| 操作系统 | 平台中立（脚本是纯 Node；默认输出目录用了中文名，换平台请写绝对路径） |
+| 网络 | 需要能访问 `ark.cn-beijing.volces.com`（火山方舟）与 `dashscope.aliyuncs.com`（阿里云百炼），看你用哪个后端 |
+| 环境变量 / API Key | `ARK_API_KEY`、`DASHSCOPE_API_KEY`（至少备一个；放法见上） |
+| 计费 | 真实计费：出图按官方单价扣费，`--n` 越大越贵 |
 
 ## 使用
 
@@ -63,7 +86,7 @@ Registers a `seedream_draw` tool that generates images through two switchable ba
    | `qwen-3.0` | 千问 | 同上，更均衡的档 | ≤6 | ≤3 |
 
 3. **第二次弹窗选分辨率**：选项按上一步选中的型号生成（档位如 `2K` / `4K`，或显式像素如 `3072x1920`、`2048x1152`）；没有合意的就自己填。
-4. 出图后图落在 `outDir`（默认 `交付\Seedream出图`），同时出现在会话里和工具卡片里（点图看大图，Esc / 点背景关闭）。把结果里给的那几行 `![说明](路径)` **原样粘进回复正文**，图才能长期显示。
+4. 出图后图落在 `outDir`（默认在工作区下的 seedream 输出目录，见「配置」表；也可在插件配置的 `outDir` 里改），同时出现在会话里和工具卡片里（点图看大图，Esc / 点背景关闭）。把结果里给的那几行 `![说明](路径)` **原样粘进回复正文**，图才能长期显示。
 
 ### 工具参数
 
@@ -118,11 +141,22 @@ node <script> "<prompt>" --json --model <model> --size <size> --n <n> [--image <
 | `scriptPath` | string | 留空 ⇒ 插件自带 `scripts/draw.cjs` | 换成自己的 Seedream 脚本时填（相对 `workspaceRoot` 或绝对路径）；**指向不存在的文件会在加载期报错** |
 | `qwenScriptPath` | string | 留空 ⇒ 插件自带 `scripts/qwen-draw.cjs` | 同上，千问链路；不存在只在真用到千问时报错 |
 | `workspaceRoot` | string | 留空 ⇒ `workspaceRegistry` → `DSH_WORKSPACE` / `DSH_WORKSPACE_ROOT` → 当前目录 | 工作区根：相对脚本路径 / `outDir` 的解析基准，也是脚本子进程的 `cwd` |
-| `outDir` | string | `交付\Seedream出图` | 出图落盘目录（两个后端共用）；相对路径按 `workspaceRoot` 解析 |
+| `outDir` | string | 工作区下的 `交付/Seedream出图` | 出图落盘目录（两个后端共用）；相对路径按 `workspaceRoot` 解析 |
 | `defaultModel` | string | `lite` | 未显式传 `model` 时使用；必须是 `lite` / `pro` / `4-5` / `4-0` / `qwen-3.0-pro` / `qwen-3.0` 之一，否则**加载期报错** |
 | `defaultSize` | string | `2K` | 未显式传 `size` 时使用 |
 | `timeoutSec` | number | `300` | 单次出图超时（秒）；必须为正数，超时会终止子进程 |
 | `confirmBeforeDraw` | boolean | `true` | 出图前是否弹窗确认型号与分辨率；**显式写 `false` 才关** |
+
+## 数据去向与隐私
+
+**这是本仓唯一会主动把数据发到第三方的插件。**
+
+- **发往哪里**：`prompt`、分辨率、张数等参数会 POST 到你选择的后端——Seedream 走火山方舟 Ark Images API，千问走阿里云百炼 DashScope。端点只在脚本里（`scripts/*.cjs`），插件本身不发别的请求。
+- **参考图**：`refImages` 里的**本地文件会被读成 base64 data URI 一并上传**。不想外传的图不要放进 `refImages`。
+- **落盘**：返回的图片 URL 只保留 24 小时，插件会立刻下载到 `outDir`（默认在工作区下的 seedream 输出目录，可改）。文件名与目录由你控制。
+- **Key**：只从环境变量 / `.dsh/.credentials.yaml` / `.dsh/.env` 读取，**不进插件配置、不进对话、不进日志**；`--check-key` 只报来源，不打印内容。
+- **无遥测**：不统计、不回传使用量；除上述出图请求外无其他外连。
+- 出图结果是真实计费调用：按方舟 / 百炼的官方单价扣费。
 
 ## 依赖与限制
 
@@ -134,7 +168,7 @@ node <script> "<prompt>" --json --model <model> --size <size> --n <n> [--image <
 - 千问固定 PNG（传 `format=jpeg` 会被拦）；Seedream `4.x` 只有 jpeg。
 - 出图**真实计费**：工具标了 `isConcurrencySafe: false`，同一时间只跑一个出图任务；`--n` 越大越贵。
 - 需要 DSH 的 `tools` / `subprocess` 服务；弹窗需要 `userQuestions`，内嵌需要 `attachments` —— 后两者都可降级，缺了不报错，只是少了「确认」或「内嵌」这一块，结果里会注明。
-- 默认值用中文目录名（`交付\`），脚本按 Windows 路径习惯写示例；脚本本身是纯 Node，跨平台可用（换平台请把路径写成绝对路径）。
+- 默认输出目录相对 `workspaceRoot`（中文名，见上表），**会随插件默认值变化，以你 `config.outDir` 的设置为准**；脚本示例按 Windows 路径习惯书写，脚本本身是纯 Node，跨平台可用（换平台请把路径写成绝对路径）。
 - 改 `lib/client.js` 由客户端 HMR 生效，不用重启；改 `lib/index.js`（host 半身）需重启；改 `scripts/*.cjs` 不用重启（每次出图都是新起的子进程，下次出图即生效）。
 - 在 DSH Desktop 0.2.1 系列 + Node 18 以上的 DSH 运行时上验证。
 

@@ -7,3 +7,14 @@ node_modules/
 .team-model-probe.jsonl
 .DS_Store
 Thumbs.db
+
+# 本机部署副本 / 过程件：绝不进仓（含本机绝对路径与回滚快照）
+# 2026-10-30：安全审计 H1 —— 部署副本里真实存在这些文件，一次目录同步就会把
+# C:\Users\<name> 写进公开历史。黑名单只是双保险，真正的闸是各包 files 白名单
+# 与 .githooks/pre-commit。
+本地改动.md
+backups/
+backup-*/
+归档/
+.env
+.env.*

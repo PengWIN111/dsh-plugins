@@ -15,23 +15,46 @@ Switches the interface font and the code font of the DSH web UI from a built-in 
 
 ## 安装
 
-同仓根 README 的标准步骤：
+官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
 
-1. 把本目录拷到 profile 的插件目录：
+前置：DSH Desktop **至少启动过一次**（首次启动才会建好 `desktop` profile），**执行安装命令前先完全退出 DSH**。三种通道任选，按当前可用性排序；包名 `h-dsh-font-theme`。
 
-   ```
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\font-theme\
-   ```
+**① 从本仓本地目录装（现在就能用）**
 
-2. 在该 profile 的 `package.json` 里声明依赖（左边必须等于本包 `name`）：
+```powershell
+git clone <仓库地址> dsh-plugins
+cd dsh-plugins
+dsh plugin --profile desktop add ./font-theme
+```
 
-   ```jsonc
-   "dependencies": { "h-dsh-font-theme": "file:plugins\\font-theme" }
-   ```
+**② tarball（离线分发 / 内网传递）**
 
-3. 在 profile 目录内执行 `pnpm install`，重启 DSH，打开 **设置 → 插件**，把本插件的开关打开。
+```powershell
+cd font-theme
+pnpm pack                        # 产出 h-dsh-font-theme-0.2.1.tgz
+dsh plugin --profile desktop add ./h-dsh-font-theme-0.2.1.tgz
+```
 
-4. 本插件特有的一步：**先用系统方式装好你想要的字体**（见下表）。列表里的字体栈是固定的，缺字体不会报错，只会回退到下一个候选。
+**③ npm（发布后可用）**
+
+```powershell
+dsh plugin --profile desktop add h-dsh-font-theme
+```
+
+装完**重启 DSH**，打开 **设置 → 插件**（或侧栏「插件」页），确认它已安装、开关是开的。
+
+本插件没有额外的安装脚本；但**字体要自己先装到系统**（见下）。列表是固定的，缺字体不会报错，只会回退到下一个候选。
+
+## 前置条件
+
+| 项目 | 要求 |
+|---|---|
+| DSH | Desktop 0.2.x（在 0.2.1-rc.3 上验证；大版本升级可能失效） |
+| 操作系统 | 平台中立（跟随 DSH 桌面端支持的平台） |
+| 外部命令 | 无 |
+| 运行期依赖 | 无（Node 内置即可） |
+| 环境变量 / API Key | 无 |
+| 字体 | 想用的字体需已安装到系统，且按系统注册名注册（未装的选项也能选，但会按字体栈回退） |
 
 ## 使用
 
@@ -52,6 +75,14 @@ Switches the interface font and the code font of the DSH web UI from a built-in 
 **本插件无可配置项**（没有 `Config` schema）。所有选择都在 **设置 → 通用** 的两行下拉里完成，并持久化到浏览器 `localStorage`。
 
 > 为什么不写进 Host settings：第三方插件**不能**写 Host 的 settings 命名空间（白名单限制会报 `settings-not-exposed`），所以只能存 `localStorage`。
+
+## 数据去向与隐私
+
+**全部本地，无网络请求。**
+
+- 插件不发起任何外部请求，也不读写工作区文件。
+- 唯一的持久化是浏览器 `localStorage` 的 `h-dsh-font-theme:choice`（当前选择）。同一份服务发给多台客户端时，各浏览器各存各的。
+- 因此没有「上传」这回事：本插件看不到、也不外发任何会话内容或文件。
 
 ## 依赖与限制
 

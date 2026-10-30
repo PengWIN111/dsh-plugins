@@ -18,23 +18,45 @@ Puts a dirty-file badge in the session header; one click lists uncommitted files
 
 ## 安装
 
-同仓根 README 的标准步骤：
+官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
 
-1. 把本目录拷到 profile 的插件目录：
+前置：DSH Desktop **至少启动过一次**（首次启动才会建好 `desktop` profile），**执行安装命令前先完全退出 DSH**。三种通道任选，按当前可用性排序；包名 `h-dsh-git-status`。
 
-   ```
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\git-status\
-   ```
+**① 从本仓本地目录装（现在就能用）**
 
-2. 在该 profile 的 `package.json` 里声明依赖（左边必须等于本包 `name`）：
+```powershell
+git clone <仓库地址> dsh-plugins
+cd dsh-plugins
+dsh plugin --profile desktop add ./git-status
+```
 
-   ```jsonc
-   "dependencies": { "h-dsh-git-status": "file:plugins\\git-status" }
-   ```
+**② tarball（离线分发 / 内网传递）**
 
-3. 在 profile 目录内执行 `pnpm install`，重启 DSH，打开 **设置 → 插件**，把本插件的开关打开。
+```powershell
+cd git-status
+pnpm pack                        # 产出 h-dsh-git-status-0.1.0.tgz
+dsh plugin --profile desktop add ./h-dsh-git-status-0.1.0.tgz
+```
 
-4. 本插件特有的一步：确认 `git` 可在 PATH 中直接执行（`git --version` 有输出）。
+**③ npm（发布后可用）**
+
+```powershell
+dsh plugin --profile desktop add h-dsh-git-status
+```
+
+装完**重启 DSH**，打开 **设置 → 插件**（或侧栏「插件」页），确认它已安装、开关是开的。
+
+本插件没有额外的安装脚本；但请确认 `git` 可在 PATH 中直接执行（`git --version` 有输出）。
+
+## 前置条件
+
+| 项目 | 要求 |
+|---|---|
+| DSH | Desktop 0.2.1 系列 |
+| 操作系统 | **Windows**（实测平台；代码无 Windows 专属 API，macOS / Linux 未验证） |
+| 外部命令 | `git` 需在 `PATH` 中（`git --version` 有输出） |
+| 运行期依赖 | Node 内置（`node:child_process` 调 git） |
+| 环境变量 / API Key | 无 |
 
 ## 使用
 
@@ -53,6 +75,14 @@ Puts a dirty-file badge in the session header; one click lists uncommitted files
 
 **本插件无可配置项**（没有 `Config` schema）。仓列表由 DSH 的工作区注册表自动推导，没有配置文件或环境变量入口。
 
+## 数据去向与隐私
+
+**不外传、不联网。**
+
+- 后端只执行只读的 `git status --porcelain -z`；不 stage、不 commit、不改工作区文件。
+- 本地路由 `GET /api/gitstatus` **无鉴权**，只应在 `127.0.0.1` 回环地址下使用：响应里含**仓根绝对路径**与文件清单（「填入草稿」需要），但**不含文件内容**。
+- 查询结果**不落库、不缓存到磁盘**、不发给任何远端，只在内存里供当前会话的按钮复用；git 的 stdout / stderr 会经系统临时目录下的 `h-dsh-git-status\` 落成临时文件（避开管道捕获），用完即删。
+
 ## 依赖与限制
 
 - **需要 `git`**：`spawn('git', …)` 直接调 PATH 里的 git；找不到时报「无法启动 git」。
@@ -64,7 +94,7 @@ Puts a dirty-file badge in the session header; one click lists uncommitted files
 - 状态**不缓存在磁盘**：点击即现跑，所以窗口一直开着不会自动更新，需要点击或切回窗口。
 - 「填入草稿」依赖 DSH 的 `sessions` / `conversation` 服务（`conversation.input.for(actx).setDraft`）；宿主不带该接口时自动退化为复制，并把探测原因写在气泡里。**从不自动发送**。
 - 草稿文本是固定的中文模板（仓名 + 仓根绝对路径 + 文件清单），内容会随本仓库版本演进，不建议脚本去解析它。
-- API 路由 `GET /api/gitstatus` **无鉴权**，只应在本机回环地址下使用；响应含仓根绝对路径（草稿需要），不含文件内容。
+- API 路由 `GET /api/gitstatus` **无鉴权**，只应在 `127.0.0.1` 回环地址下使用；响应含仓根绝对路径（草稿需要），不含文件内容。
 - 客户端热更新免重启；改 `lib/index.js`（host 半身）需重启。
 
 ## 许可

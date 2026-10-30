@@ -13,27 +13,49 @@ Adds a sidebar entry that opens a token-usage dashboard — hour/day buckets, pe
   - **图例**：每个 provider · model 一行的累计用量。
 - **时间段**：当天（按小时）、最近 7 天、最近 30 天、本月、半年（按月）。
 - host 半身注册 `GET /api/tokens-stats/summary?range=<today|7d|30d|month|halfyear>`，扫描 DSH 会话日志并聚合后返回 JSON。
-- **全程本机**：只读本地会话日志、只在本地 HTTP 上返回数字，不进模型、不上传。
+- **全程本地**：只读本地会话日志、只在本地 HTTP 上返回数字，不进模型、不上传。
 
 ## 安装
 
-同仓根 README 的标准步骤：
+官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
 
-1. 把本目录拷到 profile 的插件目录：
+前置：DSH Desktop **至少启动过一次**（首次启动才会建好 `desktop` profile），**执行安装命令前先完全退出 DSH**。三种通道任选，按当前可用性排序；包名 `h-dsh-tokens-stats`。
 
-   ```
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\tokens-stats\
-   ```
+**① 从本仓本地目录装（现在就能用）**
 
-2. 在该 profile 的 `package.json` 里声明依赖（左边必须等于本包 `name`）：
+```powershell
+git clone <仓库地址> dsh-plugins
+cd dsh-plugins
+dsh plugin --profile desktop add ./tokens-stats
+```
 
-   ```jsonc
-   "dependencies": { "h-dsh-tokens-stats": "file:plugins\\tokens-stats" }
-   ```
+**② tarball（离线分发 / 内网传递）**
 
-3. 在 profile 目录内执行 `pnpm install`，重启 DSH，打开 **设置 → 插件**，把本插件的开关打开。
+```powershell
+cd tokens-stats
+pnpm pack                        # 产出 h-dsh-tokens-stats-1.0.0.tgz
+dsh plugin --profile desktop add ./h-dsh-tokens-stats-1.0.0.tgz
+```
 
-4. 本插件特有的一步：**无**。它读的是 DSH 自己的会话日志，装好开开关即可。
+**③ npm（发布后可用）**
+
+```powershell
+dsh plugin --profile desktop add h-dsh-tokens-stats
+```
+
+装完**重启 DSH**，打开 **设置 → 插件**（或侧栏「插件」页），确认它已安装、开关是开的。
+
+本插件没有额外的安装步骤：它读的是 DSH 自己的会话日志，装好开开关即可。
+
+## 前置条件
+
+| 项目 | 要求 |
+|---|---|
+| DSH | 0.1.5+（依赖分代会话日志格式 `session.jsonl` / `session.vN.jsonl`）；在 Desktop 0.2.1 系列上验证 |
+| 操作系统 | 平台中立 |
+| 外部命令 | 无 |
+| 运行期 Node | **≥ 22.15**（用 `node:zlib` 的 `zstdDecompressSync`；DSH 自带运行时满足，无需另装） |
+| 环境变量 / API Key | 无。可选 `DSH_HOME`：非空则用它作为数据源根，否则 `%USERPROFILE%\.dsh` |
 
 ## 使用
 
@@ -47,6 +69,15 @@ Adds a sidebar entry that opens a token-usage dashboard — hour/day buckets, pe
 
 **本插件无可配置项**（没有 `Config` schema）。数据源位置自动判定：环境变量 `DSH_HOME`（非空则用），否则 `%USERPROFILE%\.dsh`。
 
+## 数据去向与隐私
+
+**只在本地读写，不上传。**
+
+- **读**：本地 DSH 会话日志（`%USERPROFILE%\.dsh` 下的会话目录，或 `DSH_HOME` 指向的位置）；只解析 `assistant/message` 里自带的 `usage` 数字。
+- **写**：只有一份本地账本缓存 `%USERPROFILE%\.dsh\storages\tokens-stats\ledger.json`（原子替换写入，随时可删，删掉下次重扫）。
+- **不发网络请求**：数字不进模型、不进对话、不回传任何远端；统计数字只经本地 HTTP 返回给浏览器。
+- 本地 HTTP 路由无鉴权，只应在 `127.0.0.1` 回环地址下使用。
+
 ## 依赖与限制
 
 - **需要 Node ≥ 22.15**：解压 `.zstd` 会话日志用 `node:zlib` 的 `zstdDecompressSync`；运行时没有该导出时插件**加载即失败**（明文日志不受影响，但模块解析这一步过不去）。
@@ -57,7 +88,7 @@ Adds a sidebar entry that opens a token-usage dashboard — hour/day buckets, pe
 - 口径：**总 token** = 输入未命中 + 缓存命中 + 写缓存 + 输出（「输出」卡只算输出，推理 token 在 tooltip 明细里另标）；**缓存命中率** = 缓存命中 /（缓存命中 + 输入未命中），按 token 计。
 - **只给 token 数，不折算成钱**：没有价格表，不显示费用。
 - 时间分桶按**浏览器本地时区**；范围外的样本与未来时间槽会被丢弃（每个时间段固定留满空槽，柱状图宽度稳定）。
-- API 路由**无鉴权**，只应在本机回环地址下使用；不提供写操作，全部是 GET。
+- API 路由**无鉴权**，只应在 `127.0.0.1` 回环地址下使用；不提供写操作，全部是 GET。
 - 侧栏入口靠 `sidebar.footer.action` 槽注册后**把按钮节点移进设置按钮所在容器**来并排（配 MutationObserver 兜底），DSH 侧栏结构调整时可能错位。
 - 客户端热更新免重启；改 `lib/index.js`（host 半身）需重启。
 

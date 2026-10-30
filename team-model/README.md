@@ -15,23 +15,46 @@ Gives each team teammate in DeepSeek Harness its own provider, model, reasoning 
 
 ## 安装
 
-同仓根 README 的标准步骤：
+官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
 
-1. 把本目录拷到 profile 的插件目录：
+前置：DSH Desktop **至少启动过一次**（首次启动才会建好 `desktop` profile），**执行安装命令前先完全退出 DSH**。三种通道任选，按当前可用性排序；包名 `h-dsh-team-model`。
 
-   ```
-   %USERPROFILE%\.dsh\profiles\desktop\plugins\team-model\
-   ```
+**① 从本仓本地目录装（现在就能用）**
 
-2. 在该 profile 的 `package.json` 里声明依赖（左边必须等于本包 `name`）：
+```powershell
+git clone <仓库地址> dsh-plugins
+cd dsh-plugins
+dsh plugin --profile desktop add ./team-model
+```
 
-   ```jsonc
-   "dependencies": { "h-dsh-team-model": "file:plugins\\team-model" }
-   ```
+**② tarball（离线分发 / 内网传递）**
 
-3. 在 profile 目录内执行 `pnpm install`，重启 DSH，打开 **设置 → 插件**，把本插件的开关打开。
+```powershell
+cd team-model
+pnpm pack                        # 产出 h-dsh-team-model-0.2.0.tgz
+dsh plugin --profile desktop add ./h-dsh-team-model-0.2.0.tgz
+```
 
-4. 本插件特有的一步：**确认宿主的编队（Team）功能可用**。插件靠 `subagents` 与 `agentTeams` 两个服务工作，后者只在编队功能挂载时存在；缺它时插件不会装注入包装，页头健康行会停在「未知」。
+**③ npm（发布后可用）**
+
+```powershell
+dsh plugin --profile desktop add h-dsh-team-model
+```
+
+装完**重启 DSH**，打开 **设置 → 插件**（或侧栏「插件」页），确认它已安装、开关是开的。
+
+本插件没有额外的安装脚本；但请确认宿主的**编队（Team）功能可用**：插件靠 `subagents` 与 `agentTeams` 两个服务工作，后者只在编队功能挂载时存在；缺它时插件不会装注入包装，页头健康行会停在「未知」。
+
+## 前置条件
+
+| 项目 | 要求 |
+|---|---|
+| DSH | Desktop 0.2.1 系列（`startActivation` 这个方法名自 0.2.1-rc.2 起） |
+| 操作系统 | 平台中立 |
+| 外部命令 | 无 |
+| 宿主能力 | 编队（Team）功能需可用（提供 `agentTeams`） |
+| peer 依赖 | `@deepseek-ai/cordis` / `@deepseek-ai/schemastery` 声明为 optional，由 DSH 自带解析 |
+| 环境变量 / API Key | 无 |
 
 ## 使用
 
@@ -55,6 +78,14 @@ Gives each team teammate in DeepSeek Harness its own provider, model, reasoning 
 | `rules` | array | `[]` | 匹配规则。元素字段：`match`（必填，队员名 glob）、`profile`（必填，档案 `id`）。**数组顺序＝匹配顺序** |
 
 `profiles` / `rules` 是整体 volatile 的数组（元素内字段不能再单独标 volatile，schemastery 会拒）。
+
+## 数据去向与隐私
+
+**全部本地，无网络请求。**
+
+- 配置由 DSH 的 profile 设置层承载（`cordis.patch.yml` 里插件的 `config` 行），不离开本地。
+- 打开 `debug` 时，探针文件 `.team-model-probe.jsonl` 落在 profile 根（`%USERPROFILE%\.dsh\profiles\desktop\`），只记录规则命中的档位与注入的 `agentOptions`，供页头健康行读取。
+- 插件不发起外部请求、不上报任何使用数据；模型调用本身由 DSH 宿主发出，与本插件无关。
 
 ## 依赖与限制
 
