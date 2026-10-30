@@ -1,0 +1,5 @@
+# dsh.bundle.patch —— 官方插件包形态声明的 insert 行。
+# id 必须唯一（官方页开关按它定位）；name 必须 = 运行时模块名（= 包名）。
+- insert:
+    - id: h-dsh-git-status
+      name: h-dsh-git-status

@@ -1,0 +1,8 @@
+# dsh.bundle.patch —— 插件包形态声明的 insert 行（包内，不是 profile 层！）。
+# id 必须唯一（官方页开关按它定位）；name 必须 = 运行时模块名（= 包名）。
+# config 只能写在这里：profile 层 patch 一旦出现 insert，官方页开关就管不住本包（会双份挂载）。
+# 发布版不写死绝对路径：workspaceRoot 留空 ⇒ 按 workspaceRegistry / DSH_WORKSPACE 自动解析。
+# 注意：扫描面（页根目录 + 10 秒轮询）当前是写死在代码里的，patch 里不要再声明不生效的键。
+- insert:
+    - id: h-dsh-project-overview
+      name: h-dsh-project-overview

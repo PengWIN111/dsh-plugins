@@ -1,0 +1,11 @@
+# h-dsh-team-model —— 官方包形态的 bundle patch
+#
+# ① id 必须唯一；官方插件页的启停开关按它定位行，**配置页表单的命名空间也是它**。
+# ② name 必须 = 运行时模块名 = package.json 的 name。
+# ③ 配置不再走 `configPath`（2026-10-23 起）：四组字段搬进插件的 Config（全 volatile），
+#    初值由 profile 层 `~\.dsh\profiles\desktop\cordis.patch.yml` 里同 id 的 `config:` 承载，
+#    之后由「插件页 → 本地 → 团队模型 → 配置」写回同一处。包内 patch 只保留行身份，
+#    这样官方页的开关始终管得住它。
+- insert:
+    - id: h-dsh-team-model
+      name: 'h-dsh-team-model'

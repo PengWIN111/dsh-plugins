@@ -1,0 +1,5 @@
+# dsh.bundle.patch —— 官方插件包形态声明的 insert 行（2026-09-20 插件包化改造）。
+# 内容从 DSH-launcher\plugins.patch.yml（启动器 overlay）原样搬入，overlay 已退役为空 []。
+- insert:
+    - id: h-dsh-notify
+      name: h-dsh-notify

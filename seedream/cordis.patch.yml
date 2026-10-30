@@ -1,0 +1,14 @@
+# dsh.bundle.patch —— 插件包形态声明的 insert 行（包内，不是 profile 层！）。
+# id 必须唯一（官方页开关按它定位）；name 必须 = 运行时模块名（= 包名）。
+# 发布版不写死任何绝对路径：
+#   · 两个出图脚本留空 ⇒ 用插件自带的 scripts/draw.cjs 与 scripts/qwen-draw.cjs；
+#   · workspaceRoot 留空 ⇒ 按 workspaceRegistry / DSH_WORKSPACE / cwd 自动解析，outDir 相对它。
+# 需要固定工作区时，在 profile 层用同 id 的 config 覆盖（id 级覆盖替换整个 config，不深合并）。
+- insert:
+    - id: h-dsh-seedream
+      name: h-dsh-seedream
+      config:
+        outDir: 交付\Seedream出图
+        defaultModel: lite
+        defaultSize: 2K
+        confirmBeforeDraw: true

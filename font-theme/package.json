@@ -1,0 +1,25 @@
+{
+  "name": "h-dsh-font-theme",
+  "version": "0.2.1",
+  "description": "字体主题：界面与代码字体共十五款下拉即切，服务端首帧注入不闪回。",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

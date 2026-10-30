@@ -1,0 +1,9 @@
+node_modules/
+*.log
+*.bak
+*.bak-*
+# team-model 的探针文件（调试时落在包目录上两级，内含队员名与命中规则）
+*.jsonl
+.team-model-probe.jsonl
+.DS_Store
+Thumbs.db

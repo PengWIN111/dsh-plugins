@@ -1,0 +1,17 @@
+# 文本文件统一按 LF 存储，检出时也按 LF（前端源码与 JSON 不受影响）
+* text=auto eol=lf
+
+# Windows PowerShell 5.1 解析 .ps1 依赖 CRLF：仓库内统一 CRLF，防止 clone 后被改成 LF
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# VBScript / JS 脚本按字节原样，不做换行转换
+*.vbs -text
+
+# 二进制
+*.png binary
+*.ico binary
+*.jpg binary
+*.zip binary

@@ -1,0 +1,25 @@
+{
+  "name": "h-dsh-git-status",
+  "version": "0.1.0",
+  "description": "未提交提醒：未提交状态角标，一键把提交指令草稿填入输入框。",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# dsh.bundle.patch —— 官方插件包形态声明的 insert 行（本包唯一半身是 host 端，v1 不写 client）。
+# id = 官方插件页开关的定位键（必须唯一）；name = 运行时能解析到的包名。
+# ⚠ 只放包内；不要写进 profile 层的 cordis.patch.yml（否则开关管不住、还会双份挂载）。
+- insert:
+    - id: h-dsh-font-theme
+      name: h-dsh-font-theme

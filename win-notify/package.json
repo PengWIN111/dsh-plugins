@@ -1,0 +1,25 @@
+{
+  "name": "h-dsh-notify",
+  "version": "1.2.0",
+  "description": "系统通知：任务完成·提问·权限申请弹窗提醒，含 win_notify 工具。",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

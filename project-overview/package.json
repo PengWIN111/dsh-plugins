@@ -1,0 +1,25 @@
+{
+  "name": "h-dsh-project-overview",
+  "version": "0.1.0",
+  "description": "项目一览：把项目收成一页纸，四词状态看板与继续/重新规划引用。",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}
