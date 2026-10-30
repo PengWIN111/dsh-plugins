@@ -1,0 +1,338 @@
+{
+  "format": 1,
+  "title": {
+    "en": "PengWIN DSH Plugins",
+    "zh-cn": "PengWIN DSH 插件"
+  },
+  "description": {
+    "en": "Self-built DeepSeek Harness bundles: font theme, token stats, team model, system notify, AI image, git status badge, project overview.",
+    "zh-cn": "自建 DeepSeek Harness 组合包：字体主题、Token 统计、团队模型、系统通知、AI 出图、未提交提醒、项目一览。"
+  },
+  "metadata": {
+    "categories": {
+      "appearance": {
+        "title": {
+          "en": "Appearance",
+          "zh-cn": "外观与字体"
+        }
+      },
+      "usage": {
+        "title": {
+          "en": "Usage & Stats",
+          "zh-cn": "用量统计"
+        }
+      },
+      "collaboration": {
+        "title": {
+          "en": "Collaboration",
+          "zh-cn": "协作"
+        }
+      },
+      "notification": {
+        "title": {
+          "en": "Notifications",
+          "zh-cn": "通知"
+        }
+      },
+      "image": {
+        "title": {
+          "en": "Image",
+          "zh-cn": "图像"
+        }
+      },
+      "developer": {
+        "title": {
+          "en": "Developer Tools",
+          "zh-cn": "开发工具"
+        }
+      },
+      "project": {
+        "title": {
+          "en": "Project",
+          "zh-cn": "项目管理"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "h-dsh-font-theme",
+      "title": {
+        "en": "Font Theme",
+        "zh-cn": "字体主题"
+      },
+      "description": {
+        "en": "Switch UI and code fonts from fifteen presets; injected at first paint, so no flash.",
+        "zh-cn": "界面与代码字体共十五款下拉即切，服务端首帧注入不闪回。"
+      },
+      "icon": "font-theme/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/font-theme#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "font-theme"
+      },
+      "metadata": {
+        "category": "appearance",
+        "keywords": [
+          "font",
+          "theme",
+          "ui",
+          "字体",
+          "主题"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.2.1",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "font-theme"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-tokens-stats",
+      "title": {
+        "en": "Token Stats",
+        "zh-cn": "Token 统计"
+      },
+      "description": {
+        "en": "Sidebar panel with token usage and cache hit rate per time range, read from local session logs.",
+        "zh-cn": "侧边栏入口，按时间段查看用量与缓存命中率，数据只读本机会话日志。"
+      },
+      "icon": "tokens-stats/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/tokens-stats#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "tokens-stats"
+      },
+      "metadata": {
+        "category": "usage",
+        "keywords": [
+          "tokens",
+          "usage",
+          "stats",
+          "cache",
+          "用量"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "tokens-stats"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-team-model",
+      "title": {
+        "en": "Team Model",
+        "zh-cn": "团队模型"
+      },
+      "description": {
+        "en": "Assign a model, tier and bundle to each team member; changes take effect from the plugin page.",
+        "zh-cn": "给团队队员单独指定模型、档位与套装，插件页里改即生效。"
+      },
+      "icon": "team-model/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/team-model#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "team-model"
+      },
+      "metadata": {
+        "category": "collaboration",
+        "keywords": [
+          "team",
+          "model",
+          "subagent",
+          "团队",
+          "模型"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "team-model"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-notify",
+      "title": {
+        "en": "System Notify",
+        "zh-cn": "系统通知"
+      },
+      "description": {
+        "en": "Windows toast on task done, question and permission prompt, plus a win_notify tool.",
+        "zh-cn": "任务完成·提问·权限申请弹窗提醒，含 win_notify 工具。"
+      },
+      "icon": "win-notify/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/win-notify#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "win-notify"
+      },
+      "metadata": {
+        "category": "notification",
+        "keywords": [
+          "notify",
+          "toast",
+          "windows",
+          "notification",
+          "通知"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "win-notify"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-seedream",
+      "title": {
+        "en": "AI Image (Seedream / Qwen)",
+        "zh-cn": "AI 出图（Seedream / 千问）"
+      },
+      "description": {
+        "en": "Image generation with Seedream and Qwen backends; asks for model and size before drawing.",
+        "zh-cn": "Seedream/千问双后端出图，出图前确认型号与分辨率。"
+      },
+      "icon": "seedream/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/seedream#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "seedream"
+      },
+      "metadata": {
+        "category": "image",
+        "keywords": [
+          "image",
+          "seedream",
+          "qwen",
+          "draw",
+          "出图"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "seedream"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-git-status",
+      "title": {
+        "en": "Git Status Badge",
+        "zh-cn": "未提交提醒"
+      },
+      "description": {
+        "en": "Uncommitted-change badge with a one-click commit message draft in the composer.",
+        "zh-cn": "未提交状态角标，一键把提交指令草稿填入输入框。"
+      },
+      "icon": "git-status/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/git-status#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "git-status"
+      },
+      "metadata": {
+        "category": "developer",
+        "keywords": [
+          "git",
+          "commit",
+          "status",
+          "开发"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "git-status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-project-overview",
+      "title": {
+        "en": "Project Overview",
+        "zh-cn": "项目一览"
+      },
+      "description": {
+        "en": "Projects on one page: four-word status board with continue and replan references.",
+        "zh-cn": "把项目收成一页纸，四词状态看板与继续/重新规划引用。"
+      },
+      "icon": "project-overview/icon-180.png",
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/project-overview#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "project-overview"
+      },
+      "metadata": {
+        "category": "project",
+        "keywords": [
+          "project",
+          "overview",
+          "status",
+          "项目",
+          "看板"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1793343884,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
+            "path": "project-overview"
+          }
+        }
+      ]
+    }
+  ]
+}
