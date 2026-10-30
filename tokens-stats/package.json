@@ -7,6 +7,18 @@
     "deepseek-harness"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PengWIN111/dsh-plugins.git",
+    "directory": "tokens-stats"
+  },
+  "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/tokens-stats#readme",
+  "bugs": {
+    "url": "https://github.com/PengWIN111/dsh-plugins/issues"
+  },
+  "engines": {
+    "node": ">=22.15"
+  },
   "files": [
     "lib",
     "cordis.patch.yml",

@@ -7,6 +7,18 @@
     "deepseek-harness"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PengWIN111/dsh-plugins.git",
+    "directory": "win-notify"
+  },
+  "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/win-notify#readme",
+  "bugs": {
+    "url": "https://github.com/PengWIN111/dsh-plugins/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "files": [
     "lib",
     "scripts",
