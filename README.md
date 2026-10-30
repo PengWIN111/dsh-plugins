@@ -5,15 +5,17 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
-  <img alt="DSH desktop 0.2.1-rc.3" src="https://img.shields.io/badge/DSH%20desktop-0.2.1--rc.3-4D6BFE?style=flat-square">
+  <img alt="DSH desktop 0.2.1-rc.5" src="https://img.shields.io/badge/DSH%20desktop-0.2.1--rc.5-4D6BFE?style=flat-square">
   <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-4d5562?style=flat-square">
   <img alt="Platform: Windows 11 and Web UI" src="https://img.shields.io/badge/platform-Windows%2011%20%2B%20Web%20UI-6e7781?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e7781?style=flat-square">
 </p>
 
+<p align="center"><b>English</b> · <a href="README.zh.md">中文</a></p>
+
 <h3 align="center">Six plugins for one desktop client — the ones I actually use.</h3>
 
-<p align="center"><a href="#the-six-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
+<p align="center"><a href="#the-six-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#security-and-keys">Security &amp; keys</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
 
 ---
 
@@ -39,79 +41,104 @@ packages: no paths into my machine, no hidden scripts, no private config.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="win-notify/icon-180.png" width="34" align="left"><b><a href="win-notify/README.md">win-notify</a></b> · v1.2.0<br><code>h-dsh-notify</code><br>任务完成、提问、权限申请、出错时弹提醒；注册 <code>win_notify</code> 工具</td>
-<td width="50%" valign="top"><img src="seedream/icon-180.png" width="34" align="left"><b><a href="seedream/README.md">seedream</a></b> · v0.1.0<br><code>h-dsh-seedream</code><br>Seedream（火山方舟）与千问双后端出图，出图前确认型号与分辨率</td>
+<td width="50%" valign="top"><img src="win-notify/icon-180.png" width="34" align="left"><b><a href="win-notify/README.md">win-notify</a></b> · v1.2.0<br><code>h-dsh-notify</code><br>Native toast when a task finishes, asks a question, or needs permission; also registers the <code>win_notify</code> tool</td>
+<td width="50%" valign="top"><img src="seedream/icon-180.png" width="34" align="left"><b><a href="seedream/README.md">seedream</a></b> · v0.1.0<br><code>h-dsh-seedream</code><br>Image generation via two backends (Volcengine Ark Seedream, Alibaba Qwen); asks for model and size before drawing</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="tokens-stats/icon-180.png" width="34" align="left"><b><a href="tokens-stats/README.md">tokens-stats</a></b> · v1.0.0<br><code>h-dsh-tokens-stats</code><br>侧栏入口，按时间段查看用量与缓存命中率</td>
-<td width="50%" valign="top"><img src="team-model/icon-180.png" width="34" align="left"><b><a href="team-model/README.md">team-model</a></b> · v0.2.0<br><code>h-dsh-team-model</code><br>给每个团队子代理单独指定模型、推理档位与预设</td>
+<td width="50%" valign="top"><img src="tokens-stats/icon-180.png" width="34" align="left"><b><a href="tokens-stats/README.md">tokens-stats</a></b> · v1.0.0<br><code>h-dsh-tokens-stats</code><br>Sidebar entry: token usage and cache hit rate per time range, read from local session logs</td>
+<td width="50%" valign="top"><img src="team-model/icon-180.png" width="34" align="left"><b><a href="team-model/README.md">team-model</a></b> · v0.2.0<br><code>h-dsh-team-model</code><br>Pick a model, reasoning tier and preset per team sub-agent</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>未提交时显示角标，一键把提交指令草稿填进输入框</td>
-<td width="50%" valign="top"><img src="project-overview/icon-180.png" width="34" align="left"><b><a href="project-overview/README.md">project-overview</a></b> · v0.1.0<br><code>h-dsh-project-overview</code><br>把记忆卡与交接件收成一页看板，可改状态、复制引用</td>
+<td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>Uncommitted-change badge, with a one-click commit message draft in the composer</td>
+<td width="50%" valign="top"><img src="project-overview/icon-180.png" width="34" align="left"><b><a href="project-overview/README.md">project-overview</a></b> · v0.1.0<br><code>h-dsh-project-overview</code><br>Memory cards and handoff pages on one board: change status, copy references</td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
 
-<sub><b>Platform</b><br>Windows 11 + Web UI；只有 `win-notify` 与 `git-status` 需要 Windows。</sub>
+<sub><b>Platform</b><br>Built and tested on Windows 11 + the Web UI; only <code>win-notify</code> and <code>git-status</code> are Windows-specific. See <a href="#compatibility">Compatibility</a>.</sub>
 
 </td>
 </tr>
 </table>
 
 Package names are `h-dsh-` + the directory name, except `win-notify` → `h-dsh-notify`. Nothing here is
-published to npm: install from this repo.
+published to npm yet: install from this repo.
 
 ## Install
 
-Plugins are installed into a **profile**, not globally.
+Plugins are installed into a **profile**, not globally. Use the official channel — it hands the spec to
+the profile's pnpm and appends the bundle to `dsh.profile.bundles`:
 
 ```powershell
-$profile = "$env:USERPROFILE\.dsh\profiles\desktop"
+git clone https://github.com/PengWIN111/dsh-plugins
+cd dsh-plugins
 
-# 1. copy the plugin folder into the profile
-Copy-Item -Recurse .\win-notify "$profile\plugins\win-notify"
-
-# 2. add it to that profile's package.json (left side = the plugin's package name)
-#    "dependencies": { "h-dsh-notify": "file:plugins\\win-notify" }
-
-# 3. let the loader resolve it
-Set-Location $profile; pnpm install
-
-# 4. restart DSH, then open 设置 → 插件 and flip the switch
+# quit DSH completely first, then:
+dsh plugin --profile desktop add ./win-notify
 ```
 
-<details>
-<summary>What "restart" means here</summary>
+Do **not** copy the folder into `plugins\` and hand-edit `package.json` — that is not the official path
+and often does not take effect.
 
-Plugins with a browser half (`lib/client.js`) hot-reload and appear after a reload. Plugins that add
-host routes or register tools (`lib/index.js`) only load on a full DSH restart.
+<details>
+<summary>Prerequisites and what "restart" means</summary>
+
+- Start DSH Desktop **at least once first** — the first launch creates the `desktop` profile.
+- Quit DSH **before** running the install command.
+- After installing, start DSH and open **设置 → 插件** to flip the switch.
+- Plugins with a browser half (`lib/client.js`) hot-reload and appear after a reload. Plugins that add
+  host routes or register tools (`lib/index.js`) only load on a full DSH restart.
 
 </details>
 
 <details>
 <summary>Why <code>file:</code> and not npm</summary>
 
-There is no marketplace install for a local folder, and these packages are deliberately not on npm.
+There is no marketplace install for a local folder, and these packages are deliberately not on npm yet.
 A `file:` dependency keeps the install path explicit and auditable — and keeps each plugin's version
-independent from the rest of the family. Two plugins declare peer dependencies on the host's own
-`@deepseek-ai/*` packages; those ship with DSH, not with this repo.
+independent from the rest of the family. `team-model` is the only package that declares peer dependencies
+on the host's own `@deepseek-ai/*` packages (`cordis`, `schemastery`); those ship with DSH, not with this
+repo.
 
 </details>
+
+## Security and keys
+
+> [!IMPORTANT]
+> **No credentials ship in this repo.** There is no key, token or password in the code, the history or the
+> packages — `seedream` is the only plugin that talks to a paid API, and it needs **your own** key.
+
+- **`seedream` needs a key you supply.** `ARK_API_KEY` (Volcengine Ark) and/or `DASHSCOPE_API_KEY`
+  (Alibaba Bailian). The scripts look in this order: environment variable → `~/.dsh/.credentials.yaml` →
+  `~/.dsh/.env` (on Windows, `%USERPROFILE%\.dsh\...`).
+- **Never put a key inside the plugin folder, its config, or a commit.** The key must live in one of the
+  three places above, never in `cordis.patch.yml`.
+- **Never paste a key into the chat.** The model sees everything you type — a key typed into a session is
+  a leaked key. If that happens, rotate it in the provider console.
+- `--check-key` prints **where** the key was found, never its value. Logs and results never contain it.
+- **Reference images are uploaded.** Files listed in `refImages` are read locally and sent to the image
+  API as base64. Only pass files you are willing to send to that provider, and keep `--allow-outside`
+  off (the default) so files outside the workspace cannot be pulled in.
+- **Generated images stay on your disk** (in `outDir`, default `seedream-out` under the workspace).
+- **`tokens-stats` exposes a loopback-only HTTP route.** It returns model names and token counts from your
+  local session logs; requests whose `Host`/`Origin` are not loopback are rejected with `403`. It has no
+  account authentication — do not expose the DSH port to a network.
 
 ## Compatibility
 
 | | Windows 11 | Web UI | macOS / Linux |
 |---|---|---|---|
-| `h-dsh-notify` | ✅ toast + optional WinRT fallback | ✅ browser Notification | ⚠️ browser Notification only |
-| `h-dsh-seedream` | ✅ | ✅ | ✅ |
-| `h-dsh-tokens-stats` | ✅ | ✅ | ✅ |
-| `h-dsh-team-model` | ✅ | ✅ | ✅ |
-| `h-dsh-git-status` | ✅ PowerShell probes | ⚠️ desktop-only badge | ❌ |
-| `h-dsh-project-overview` | ✅ | ✅ | ✅ |
+| `h-dsh-notify` | ✅ toast + optional WinRT fallback | ✅ browser Notification | untested (browser Notification path only) |
+| `h-dsh-seedream` | ✅ | ✅ | untested |
+| `h-dsh-tokens-stats` | ✅ | ✅ | untested |
+| `h-dsh-team-model` | ✅ | ✅ | untested |
+| `h-dsh-git-status` | ✅ PowerShell probes | ⚠️ desktop-only badge | ❌ not supported |
+| `h-dsh-project-overview` | ✅ | ✅ | untested |
 
-Tested on **DSH Desktop 0.2.1-rc.3 · Windows 11 · PowerShell 7.6**. Anything newer is untested, not
-"unsupported" — each plugin README states the exact ABI surface it touches.
+**Verified on 2026-10-30**: DSH Desktop **0.2.1-rc.5** · Windows 11 · PowerShell **7.6.9**.
+Anything newer is untested, not "unsupported" — each plugin README states the exact ABI surface it
+touches. Runtime Node: **≥ 18** for every package except `h-dsh-tokens-stats`, which needs **≥ 22.15**
+(it uses `node:zlib` `zstdDecompressSync`); DSH ships a runtime that satisfies this.
 
 ## Design rules
 
@@ -133,9 +160,20 @@ language-neutral.
 
 ## Status
 
+| Package | Version | Runtime Node |
+|---|---|---|
+| `h-dsh-notify` | 1.2.0 | ≥ 18 |
+| `h-dsh-tokens-stats` | 1.0.0 | ≥ 22.15 |
+| `h-dsh-team-model` | 0.2.0 | ≥ 18 |
+| `h-dsh-seedream` | 0.1.0 | ≥ 18 |
+| `h-dsh-git-status` | 0.1.0 | ≥ 18 |
+| `h-dsh-project-overview` | 0.1.0 | ≥ 18 |
+
 - All six packages pass a syntax check, carry no secrets, and are MIT-licensed ([LICENSE](LICENSE)).
-- `project-overview` and `git-status` are the newest (0.1.0): usable daily, still missing polish.
+- `seedream`, `git-status` and `project-overview` are the newest (0.1.0): usable daily, still missing polish.
 - Nothing is published to npm, and there is no release cadence — versions move when something breaks.
+- `market-index.json` is a [DSH plugin-market index](https://github.com/deepseek-ai/deepseek-harness)
+  (format 1) for all six packages.
 
 <details>
 <summary>Roadmap</summary>
@@ -143,8 +181,8 @@ language-neutral.
 - [x] Rename the whole family to `h-dsh-*` and strip every absolute path
 - [x] Self-contained `scripts/` for `notify` and `seedream`
 - [x] Icons for every package (`icon-180.png`)
+- [x] A marketplace index (`market-index.json`) so `设置 → 插件 → Discover` can list this repo
 - [ ] Screenshots of the actual panels inside the desktop client
-- [x] A marketplace index ([`market-index.json`](market-index.json)) so `设置 → 插件 → Discover` can list this repo
 - [ ] Split host/client halves of the two 0.1.0 plugins
 
 </details>

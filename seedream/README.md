@@ -4,6 +4,12 @@ Registers a `seedream_draw` tool that generates images through two switchable ba
 
 > DSH plugin for DeepSeek Harness desktop · 依赖：插件**自带两条链路的出图脚本**（`scripts/`，纯 Node 内置模块）+ 你自备的 `ARK_API_KEY` / `DASHSCOPE_API_KEY`
 
+> [!IMPORTANT]
+> **密钥自备、永不外泄。** 本插件不附带任何 key，也不会把它写进插件配置、日志、结果或对话。
+> 三种放法任选（环境变量 / `~/.dsh/.credentials.yaml` / `~/.dsh/.env`），见下方「给 Key」。
+> **不要把 key 贴进对话**（模型能看到你输入的每个字），也不要提交进仓库或截图；
+> `--check-key` 只报「从哪找到的」，不打印内容。key 一旦外泄，立即去火山方舟 / 阿里云百炼控制台轮换。
+
 ## 它做什么
 
 - 注册工具 **`seedream_draw`**（`prompt` / `model` / `size` / `n` / `refImages` / `format`），按 `model` 前缀路由到两条后端链路：

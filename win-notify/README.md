@@ -62,7 +62,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.dsh\profi
 
 | 项目 | 要求 |
 |---|---|
-| DSH | Desktop 0.2.1-rc.3 上验证 |
+| DSH | Desktop 0.2.1-rc.5 上验证 |
 | 操作系统 | **Windows 10 / 11**（主链路另支持 Web UI；旧通道与回跳协议仅 Windows） |
 | 外部命令 | Windows PowerShell **5.1**（仅旧通道兜底与协议注册脚本需要；主链路零文件依赖） |
 | 浏览器权限 | 需要用户点一次「请求权限」授权浏览器通知，否则降级为应用内横幅 |
@@ -106,7 +106,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.dsh\profi
   承担该职责，脚本检测不到旧启动器资源时会直接跳过并打印说明，不报错。
 - 只对**根会话**发通知，子代理（team 队员）不弹。
 - 宿主半身改动需重启 DSH；`lib/client.js` 改动免重启（客户端热链）。
-- 在 DSH Desktop 0.2.1-rc.3 上验证。
+- 在 DSH Desktop 0.2.1-rc.5 上验证。
 
 ## 许可
 
