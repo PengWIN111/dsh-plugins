@@ -8,6 +8,14 @@ import { join } from 'node:path'
 import { readdirSync, readFileSync, statSync, existsSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs'
 import { zstdDecompressSync } from 'node:zlib'
 
+/** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行 */
+function originAllowed(req) {
+  const o = req.headers && req.headers.origin
+  if (!o) return true
+  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' }
+  catch { return false }
+}
+
 export const name = 'h-dsh-tokens-stats'
 export const inject = ['webServer']
 
@@ -334,6 +342,11 @@ function buildSummary(range, now) {
 export function apply(ctx) {
   const { webServer } = ctx
   const handler = async (req, res) => {
+    if (!originAllowed(req)) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, error: 'cross-origin request rejected' }))
+      return
+    }
     try {
       if (req.method !== 'GET') {
         res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' })

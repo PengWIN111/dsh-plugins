@@ -97,6 +97,14 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj))
 }
 
+/** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行 */
+function originAllowed(req) {
+  const o = req.headers && req.headers.origin
+  if (!o) return true
+  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' }
+  catch { return false }
+}
+
 /** 行数（≈ `wc -l`：末尾换行不算新行）。 */
 function countLines(text) {
   if (!text) return 0
@@ -667,12 +675,14 @@ export function apply(ctx, config) {
 
   // ---------- 三条路由 ----------
   async function handleList(req, res) {
+    if (!originAllowed(req)) return sendJson(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'GET') throw httpError(405, 'method not allowed')
     const data = await getList()
     sendJson(res, 200, data)
   }
 
   async function handleDetail(req, res) {
+    if (!originAllowed(req)) return sendJson(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'GET') throw httpError(405, 'method not allowed')
     const root = workspaceRoot()
     const { rel, abs } = resolvePagePath(root, query(req, 'path'))
@@ -703,7 +713,10 @@ export function apply(ctx, config) {
   }
 
   async function handleAction(req, res) {
+    if (!originAllowed(req)) return sendJson(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'POST') throw httpError(405, 'method not allowed')
+    const ct = String((req.headers && req.headers['content-type']) || '')
+    if (!/^application\/json\b/i.test(ct)) return sendJson(res, 415, { error: 'expected application/json' })
     const body = await readJsonBody(req, MAX_BODY_BYTES)
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw httpError(400, '请求体必须是 JSON 对象')
     const action = typeof body.action === 'string' ? body.action.trim() : ''

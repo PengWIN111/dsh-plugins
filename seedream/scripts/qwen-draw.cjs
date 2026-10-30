@@ -153,6 +153,37 @@ function parsePixels(s) {
   return { w, h }
 }
 
+/** 从字节头嗅探真实图片格式（2026-10-30 安全加固：防「改扩展名」绕过白名单）；认不出返回 null */
+function sniffImage(buf) {
+  if (buf.length < 12) return null
+  if (buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG') return 'png'
+  if (buf[0] === 0xff && buf[1] === 0xd8) return 'jpeg'
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp'
+  if (buf.toString('ascii', 0, 2) === 'BM') return 'bmp'
+  if (buf.toString('ascii', 0, 4) === 'GIF8') return 'gif'
+  if (buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) return 'tiff'
+  if (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a) return 'tiff'
+  if (buf.toString('ascii', 4, 8) === 'ftyp') {
+    const brand = buf.toString('ascii', 8, 12).toLowerCase()
+    if (brand.startsWith('hei') || brand.startsWith('mif1') || brand.startsWith('msf1') || brand.startsWith('avif')) return 'heic'
+  }
+  return null
+}
+
+/** 扩展名 → sniffImage 的期望值（heif/avif 都按 heic 家族放行） */
+const EXPECT_FAMILY = {
+  png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', bmp: 'bmp', gif: 'gif',
+  tif: 'tiff', tiff: 'tiff', heic: 'heic', heif: 'heic',
+}
+
+/** 路径是否落在工作区内（本地参考图默认只允许工作区内文件，防把本机任意文件读出去上传） */
+function insideWorkspace(p) {
+  try {
+    const rel = path.relative(WORKSPACE_ROOT, p)
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)
+  } catch { return false }
+}
+
 // ---------------------------------------------------------------------------
 // 参数解析
 // ---------------------------------------------------------------------------
@@ -172,6 +203,7 @@ ${C.bold('千问出图')} · 阿里云百炼 DashScope（同步接口）
                              总像素需在 512*512 ～ 2048*2048，宽高比 1:8 ～ 8:1
   --n <1-6>                  出图张数，默认 1
   --image <路径|URL>         参考图（图生图/编辑），可重复，最多 3 张；本地文件自动转 data URI
+  --allow-outside            允许把工作区外的本地文件当参考图（默认拒绝，防误传本机文件）
   --negative <文本>          反向提示词（≤500 字符）
   --seed <整数>              随机种子 [0,2147483647]
   --watermark                加 "Qwen-Image" 水印（默认不加）
@@ -201,6 +233,7 @@ function parseArgs(argv) {
     prompt: '', model: 'qwen-3.0-pro', size: null, n: 1, images: [], negative: null,
     seed: null, watermark: false, extend: true, timeout: 300, out: null, name: 'qwen',
     dryRun: false, checkKey: false, probe: false, json: false, quiet: false, help: false,
+    allowOutside: false,
   }
   const rest = []
   for (let i = 0; i < argv.length; i++) {
@@ -226,6 +259,7 @@ function parseArgs(argv) {
       case '--seed': o.seed = Number(take()); break
       case '--out': o.out = take(); break
       case '--name': o.name = take(); break
+      case '--allow-outside': o.allowOutside = true; break
       case '--timeout': o.timeout = Number(take()); break
       case '--watermark': o.watermark = true; break
       case '--no-extend': o.extend = false; break
@@ -502,11 +536,24 @@ async function main() {
     }
     const p = path.isAbsolute(raw) ? raw : path.resolve(process.cwd(), raw)
     if (!fs.existsSync(p)) die(`参考图不存在：${p}`)
+    // 2026-10-30 安全加固：本机图片会被 base64 上传到厂商端点 ⇒ 默认只接受工作区内的文件
+    if (!o.allowOutside && !insideWorkspace(p)) {
+      die(`参考图不在工作区内：${p}\n（默认只允许工作区内的文件；确要传工作区外文件，显式加 --allow-outside）`)
+    }
     const st = fs.statSync(p)
     if (st.size > MAX_REF_BYTES) die(`参考图 ${path.basename(p)} 为 ${human(st.size)}，超过官方 10 MB 上限`)
     const ext = path.extname(p).toLowerCase()
     const mime = MIME[ext]
     if (!mime) die(`参考图格式不支持：${ext}（支持 jpeg/png/webp/bmp/gif/tiff）`)
+    // 2026-10-30 安全加固：光看扩展名能被「改后缀」绕过 ⇒ 再按字节头核验真实格式
+    const head = Buffer.alloc(32)
+    const fd = fs.openSync(p, 'r')
+    let headLen = 0
+    try { headLen = fs.readSync(fd, head, 0, 32, 0) } finally { fs.closeSync(fd) }
+    const sniffed = sniffImage(head.subarray(0, headLen))
+    const want = EXPECT_FAMILY[ext.slice(1)]
+    if (!sniffed) die(`参考图内容不是可识别的图片：${path.basename(p)}（扩展名是 ${ext}，但文件头对不上）`)
+    if (want && sniffed !== want) die(`参考图内容与扩展名不符：${path.basename(p)} 扩展名 ${ext}，实际是 ${sniffed}`)
     refImages.push(`data:${mime};base64,${fs.readFileSync(p).toString('base64')}`)
   }
   if (refImages.length > model.maxRefs) {
@@ -561,7 +608,9 @@ async function main() {
   const { json, images, ms } = await callApi(body, k.key, o.timeout, o.quiet)
 
   fs.mkdirSync(outDir, { recursive: true })
-  const prefix = `${o.name}-${stamp()}`
+  // 2026-10-30 安全加固：--name 直接进文件名，消毒路径分隔符与前导点，防止把产物写出 outDir
+  const safeName = String(o.name).replace(/[\\/:*?"<>|]/g, '_').replace(/^\.+/, '_') || 'qwen'
+  const prefix = `${safeName}-${stamp()}`
   const saved = []
 
   for (let i = 0; i < images.length; i++) {

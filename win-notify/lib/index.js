@@ -3,6 +3,14 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+/** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行 */
+function originAllowed(req) {
+  const o = req.headers && req.headers.origin
+  if (!o) return true
+  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' }
+  catch { return false }
+}
+
 export const name = 'h-dsh-notify'
 
 // 插件自带脚本目录：<插件包>/scripts（随包发布，装上即可用，不依赖任何工作区布局）。
@@ -480,6 +488,10 @@ if ($fg) { $mode = 'fg' } elseif ($setpos) { $mode = 'raise' }
 
   // ---------- 路由：设置页状态 / 客户端轮询 / 回执 / 能力上报 / 测试 ----------
   const handleState = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
+    if (req.method === 'POST' && !/^application\/json\b/i.test(String((req.headers && req.headers['content-type']) || ''))) {
+      return send(res, 415, { error: 'expected application/json' })
+    }
     try {
       if (req.method === 'GET') return send(res, 200, stateView())
       if (req.method === 'POST') {
@@ -508,6 +520,7 @@ if ($fg) { $mode = 'fg' } elseif ($setpos) { $mode = 'raise' }
   }
 
   const handlePending = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' })
     lastPollAt = Date.now()
     reapQueue()
@@ -519,7 +532,11 @@ if ($fg) { $mode = 'fg' } elseif ($setpos) { $mode = 'raise' }
   }
 
   const handleAck = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' })
+    if (!/^application\/json\b/i.test(String((req.headers && req.headers['content-type']) || ''))) {
+      return send(res, 415, { error: 'expected application/json' })
+    }
     try {
       const raw = await readBody(req, 64 * 1024)
       let body = {}
@@ -534,7 +551,11 @@ if ($fg) { $mode = 'fg' } elseif ($setpos) { $mode = 'raise' }
   }
 
   const handleClient = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' })
+    if (!/^application\/json\b/i.test(String((req.headers && req.headers['content-type']) || ''))) {
+      return send(res, 415, { error: 'expected application/json' })
+    }
     try {
       const raw = await readBody(req, 64 * 1024)
       let body = {}
@@ -552,13 +573,21 @@ if ($fg) { $mode = 'fg' } elseif ($setpos) { $mode = 'raise' }
   }
 
   const handleFocus = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' })
+    if (!/^application\/json\b/i.test(String((req.headers && req.headers['content-type']) || ''))) {
+      return send(res, 415, { error: 'expected application/json' })
+    }
     const r = await focusAppWindow()
     send(res, 200, { ok: r.ok, note: r.note, il: r.il, ms: r.ms })
   }
 
   const handleTest = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
     if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' })
+    if (!/^application\/json\b/i.test(String((req.headers && req.headers['content-type']) || ''))) {
+      return send(res, 415, { error: 'expected application/json' })
+    }
     const r = await fireNotify('🔔 通知测试', '来自 DSH 系统通知插件', state.sound)
     send(res, 200, { sent: r.sent, note: r.note })
   }

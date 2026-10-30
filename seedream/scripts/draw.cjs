@@ -15,7 +15,7 @@
  *
  * key 不放这里、不进对话、不打印。读取顺序：
  *   1) 环境变量 ARK_API_KEY / SEEDREAM_API_KEY
- *   2) ~/.dsh/.credentials.yaml 里的 ARK_API_KEY（与本机 scripts\fetch-url.cjs 同约定）
+ *   2) ~/.dsh/.credentials.yaml 里的 ARK_API_KEY（与 DSH 生态其它脚本同约定）
  *   3) ~/.dsh/.env 里的 ARK_API_KEY=xxx
  *
  * 选项见 --help。
@@ -139,6 +139,37 @@ function imageSize(buf) {
   return null
 }
 
+/** 从字节头嗅探真实图片格式（2026-10-30 安全加固：防「改扩展名」绕过白名单）；认不出返回 null */
+function sniffImage(buf) {
+  if (buf.length < 12) return null
+  if (buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG') return 'png'
+  if (buf[0] === 0xff && buf[1] === 0xd8) return 'jpeg'
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp'
+  if (buf.toString('ascii', 0, 2) === 'BM') return 'bmp'
+  if (buf.toString('ascii', 0, 4) === 'GIF8') return 'gif'
+  if (buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) return 'tiff'
+  if (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a) return 'tiff'
+  if (buf.toString('ascii', 4, 8) === 'ftyp') {
+    const brand = buf.toString('ascii', 8, 12).toLowerCase()
+    if (brand.startsWith('hei') || brand.startsWith('mif1') || brand.startsWith('msf1') || brand.startsWith('avif')) return 'heic'
+  }
+  return null
+}
+
+/** 扩展名 → sniffImage 的期望值（heif/avif 都按 heic 家族放行） */
+const EXPECT_FAMILY = {
+  png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', bmp: 'bmp', gif: 'gif',
+  tif: 'tiff', tiff: 'tiff', heic: 'heic', heif: 'heic',
+}
+
+/** 路径是否落在工作区内（本地参考图默认只允许工作区内文件，防把本机任意文件读出去上传） */
+function insideWorkspace(p) {
+  try {
+    const rel = path.relative(WORKSPACE_ROOT, p)
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)
+  } catch { return false }
+}
+
 const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.bmp': 'image/bmp', '.gif': 'image/gif',
@@ -164,6 +195,7 @@ ${C.bold('Seedream 出图')} · 火山方舟 Ark Images API
   --size 2K|3K|4K|1K|WxH     引号包住（如 "2048x2048"）；默认 2K
   --n <1-15>                 组图张数，>1 时自动开 sequential（仅 lite/4.5/4.0）
   --image <路径|URL>         参考图，可重复；本地文件自动转 data URI
+  --allow-outside            允许把工作区外的本地文件当参考图（默认拒绝，防误传本机文件）
   --format png|jpeg          默认跟随模型（5.0 系 png；4.x 只有 jpeg）
   --watermark                加「AI 生成」水印（默认不加）
   --b64                      要求 b64_json 返回（不占 24h URL，流量更大）
@@ -193,6 +225,7 @@ function parseArgs(argv) {
     prompt: '', model: 'lite', size: null, n: 1, images: [], format: null,
     watermark: false, b64: false, timeout: 300, out: null, name: 'seedream',
     dryRun: false, checkKey: false, probe: false, json: false, quiet: false, help: false,
+    allowOutside: false,
   }
   const rest = []
   for (let i = 0; i < argv.length; i++) {
@@ -217,6 +250,7 @@ function parseArgs(argv) {
       case '--format': o.format = take(); break
       case '--out': o.out = take(); break
       case '--name': o.name = take(); break
+      case '--allow-outside': o.allowOutside = true; break
       case '--timeout': o.timeout = Number(take()); break
       case '--watermark': o.watermark = true; break
       case '--b64': o.b64 = true; break
@@ -455,11 +489,24 @@ async function main() {
     }
     const p = path.isAbsolute(raw) ? raw : path.resolve(process.cwd(), raw)
     if (!fs.existsSync(p)) die(`参考图不存在：${p}`)
+    // 2026-10-30 安全加固：本机图片会被 base64 上传到厂商端点 ⇒ 默认只接受工作区内的文件
+    if (!o.allowOutside && !insideWorkspace(p)) {
+      die(`参考图不在工作区内：${p}\n（默认只允许工作区内的文件；确要传工作区外文件，显式加 --allow-outside）`)
+    }
     const st = fs.statSync(p)
     if (st.size > MAX_REF_BYTES) die(`参考图 ${path.basename(p)} 为 ${human(st.size)}，超过官方 30 MB 上限`)
     const ext = path.extname(p).toLowerCase()
     const mime = MIME[ext]
     if (!mime) die(`参考图格式不支持：${ext}（支持 jpeg/png/webp/bmp/tiff/gif/heic/heif）`)
+    // 2026-10-30 安全加固：光看扩展名能被「改后缀」绕过 ⇒ 再按字节头核验真实格式
+    const head = Buffer.alloc(32)
+    const fd = fs.openSync(p, 'r')
+    let headLen = 0
+    try { headLen = fs.readSync(fd, head, 0, 32, 0) } finally { fs.closeSync(fd) }
+    const sniffed = sniffImage(head.subarray(0, headLen))
+    const want = EXPECT_FAMILY[ext.slice(1)]
+    if (!sniffed) die(`参考图内容不是可识别的图片：${path.basename(p)}（扩展名是 ${ext}，但文件头对不上）`)
+    if (want && sniffed !== want) die(`参考图内容与扩展名不符：${path.basename(p)} 扩展名 ${ext}，实际是 ${sniffed}`)
     const b64 = fs.readFileSync(p).toString('base64')
     refImages.push(`data:${mime};base64,${b64}`)
   }
@@ -513,7 +560,9 @@ async function main() {
   if (!items.length) die('接口返回成功但没有图片数据：' + JSON.stringify(json).slice(0, 300))
 
   fs.mkdirSync(outDir, { recursive: true })
-  const prefix = `${o.name}-${stamp()}`
+  // 2026-10-30 安全加固：--name 直接进文件名，消毒路径分隔符与前导点，防止把产物写出 outDir
+  const safeName = String(o.name).replace(/[\\/:*?"<>|]/g, '_').replace(/^\.+/, '_') || 'seedream'
+  const prefix = `${safeName}-${stamp()}`
   const saved = []
 
   for (let i = 0; i < items.length; i++) {

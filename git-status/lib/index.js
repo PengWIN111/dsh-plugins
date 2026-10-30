@@ -23,6 +23,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 
+/** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行 */
+function originAllowed(req) {
+  const o = req.headers && req.headers.origin
+  if (!o) return true
+  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' }
+  catch { return false }
+}
+
 export const name = 'h-dsh-git-status'
 export const inject = ['webServer']
 
@@ -91,7 +99,7 @@ export function apply(ctx) {
   }
 
   // ---------- git：只读 + fd 重定向 ----------
-  // ⚠ 照抄 工具\git-gate.cjs 的 gitBuf()：stdout/stderr 指向文件 fd，绝不用默认 pipe。
+  // ⚠ 与 DSH 生态其它 git 包装脚本同写法：stdout/stderr 指向文件 fd，绝不用默认 pipe。
   //   插件进程与沙箱化的 agent 命令不同，但这条写法已被本机实测钉死，不做「可能不需要」的假设。
   let SEQ = 0
   const scratchDir = path.join(os.tmpdir(), 'h-dsh-git-status')
@@ -250,6 +258,7 @@ export function apply(ctx) {
   }
 
   const handleStatus = async (req, res) => {
+    if (!originAllowed(req)) return send(res, 403, { error: 'cross-origin request rejected' })
     try {
       if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' })
       const snap = await getSnapshot()

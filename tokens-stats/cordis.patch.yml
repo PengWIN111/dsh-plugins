@@ -1,6 +1,5 @@
 # dsh.bundle.patch —— 官方插件包形态声明的 insert 行（2026-09-20 插件包化改造）。
-# 内容从 DSH-launcher\plugins.patch.yml（启动器 overlay）原样搬入，overlay 已退役为空 []。
-# id / name 取自 DSH-launcher\plugins-backup.json 的实证口径：
+# 本包用 bundle patch 声明行身份：
 #   id 是合成行 id（官方页据此定位开关），name 必须是运行时能解析到的模块标识。
 - insert:
     - id: h-dsh-tokens-stats

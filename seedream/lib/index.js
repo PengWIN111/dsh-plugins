@@ -1,7 +1,7 @@
 // h-dsh-seedream - host half（Phase 1：接真出图）。
 //
-// 设计要点（依据 执行方案.md §4.1）：**复用已验证的脚本，不重复实现 Ark 调用**。
-//   本文件经 ctx.subprocess 执行 `工具\seedream\draw.cjs <prompt> --json`，
+// 设计要点：**复用已验证的脚本，不重复实现 Ark 调用**。
+//   本文件经 ctx.subprocess 执行包内自带的 `scripts\draw.cjs <prompt> --json`，
 //   解析其 JSON 输出拿到落盘路径与实测像素，再投影成
 //   ① output.render（模型可见的自然语言）② output.presentationMeta（卡片回放数据）。
 //
@@ -27,7 +27,7 @@
 //
 // 2026-09-18 扩展：**一个工具、两个后端**（用户拍板「并进 seedream_draw 的 model 枚举」）。
 //   model 枚举里除 Seedream 档位，另加千问档位（qwen-3.0-pro / qwen-3.0，走
-//   `工具\qwen-image\draw.cjs` → 阿里云百炼 DashScope）。host 只按前缀路由脚本，
+//   包内自带的 `scripts\qwen-draw.cjs` → 阿里云百炼 DashScope）。host 只按前缀路由脚本，
 //   两条链路的 JSON 输出契约完全一致（ok/model/size/n/elapsedMs/files/images）。
 //
 // 同轮新增「**出图前弹窗确认**」（用户要求：「每次画图前弹出选项由我确认模型型号和出图分辨率」）：
@@ -808,7 +808,7 @@ function tailLines(text, n) {
 function explainExit(code, family) {
   if (code === 2) {
     return family === 'qwen'
-      ? '多为缺少 DASHSCOPE_API_KEY（阿里云百炼），可跑 工具\\qwen-image\\draw.cjs --check-key 核对'
+      ? '多为缺少 DASHSCOPE_API_KEY（阿里云百炼），可跑本插件自带的 scripts/qwen-draw.cjs --check-key 核对'
       : '多为缺少 ARK_API_KEY，可跑 draw.cjs --check-key 核对'
   }
   if (code === 1) return '脚本报错，细节见下面 stderr'

@@ -13,7 +13,7 @@
     兜底：Toast 失败时降级为 NotifyIcon 气球通知。
 
     v1.2.1 重建版（2026-09-10）：原 v1.2.1 于 9-10 清理/工作台切换中丢失，本文件按
-    内部施工记录（2026-09-09 v1.2/v1.2.1 条目）描述重建：
+    实测记录重建：
     双宿主单进程内联 + toastShownAt 计时 + 音效块后置异步化 + AUMID 变量修复
     （无 $AUMID 中间变量——PS 变量名大小写不敏感曾致 $AUMID/$aumid 互踩；
     lnk 缺失才降级 PowerShell 自带 AUMID 并后台补注册）。
@@ -94,7 +94,7 @@ function ConvertTo-PsLiteral([string]$s) {
 
 # ---------- Toast XML 单点构造（含点击回跳） ----------
 # launch/arguments 的 dshfocus: 由 §7-E 的协议注册提供 → focus-dsh.vbs → 启动壳 exe
-# → 壳的单实例信号把已存在的窗口还原并前置（shell-src/MainForm.cs ShowFromTray）。
+# → 壳的单实例信号把已存在的窗口还原并前置（由桌面壳的托盘逻辑调用）。
 # ⚠ 文本必须经 ConvertTo-XmlText 转义；将来新增字段务必一并转义。
 # 注：只放一个 protocol 动作，不放 system dismiss —— 若 §M0 判定要加 stub CLSID，
 #     官方明确 stub CLSID 会破坏 protocol 以外的激活，故不留 system 动作。
