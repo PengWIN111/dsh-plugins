@@ -1,19 +1,19 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img src="assets/banner-light.svg" alt="H-dsh plugins — seven plugins for the DeepSeek Harness desktop client" width="880">
+  <img src="assets/banner-light.svg" alt="H-dsh plugins — six plugins for the DeepSeek Harness desktop client" width="880">
 </picture>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <img alt="DSH desktop 0.2.1-rc.3" src="https://img.shields.io/badge/DSH%20desktop-0.2.1--rc.3-4D6BFE?style=flat-square">
-  <img alt="7 plugins" src="https://img.shields.io/badge/plugins-7-4d5562?style=flat-square">
+  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-4d5562?style=flat-square">
   <img alt="Platform: Windows 11 and Web UI" src="https://img.shields.io/badge/platform-Windows%2011%20%2B%20Web%20UI-6e7781?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e7781?style=flat-square">
 </p>
 
-<h3 align="center">Seven plugins for one desktop client — the ones I actually use.</h3>
+<h3 align="center">Six plugins for one desktop client — the ones I actually use.</h3>
 
-<p align="center"><a href="#the-seven-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
+<p align="center"><a href="#the-six-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
 
 ---
 
@@ -23,7 +23,7 @@
 A DSH plugin is an ordinary npm-style package a *profile* loads at startup — a host half (`lib/index.js`)
 and, optionally, a browser half (`lib/client.js`).
 
-These seven are not samples. They are the plugins I run every day, cleaned up into self-contained
+These six are not samples. They are the plugins I run every day, cleaned up into self-contained
 packages: no paths into my machine, no hidden scripts, no private config.
 
 | Claim | What it means in practice |
@@ -35,7 +35,7 @@ packages: no paths into my machine, no hidden scripts, no private config.
 > [!NOTE]
 > The plugin ABI is **not frozen**. A DSH upgrade can break any of these; each plugin README states what it depends on, and the table below records what was tested.
 
-## The seven plugins
+## The six plugins
 
 <table>
 <tr>
@@ -44,15 +44,14 @@ packages: no paths into my machine, no hidden scripts, no private config.
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="tokens-stats/icon-180.png" width="34" align="left"><b><a href="tokens-stats/README.md">tokens-stats</a></b> · v1.0.0<br><code>h-dsh-tokens-stats</code><br>侧栏入口，按时间段查看用量与缓存命中率</td>
-<td width="50%" valign="top"><img src="font-theme/icon-180.png" width="34" align="left"><b><a href="font-theme/README.md">font-theme</a></b> · v0.2.1<br><code>h-dsh-font-theme</code><br>界面与代码字体十五款，下拉即切，服务端首帧注入不闪回</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="team-model/icon-180.png" width="34" align="left"><b><a href="team-model/README.md">team-model</a></b> · v0.2.0<br><code>h-dsh-team-model</code><br>给每个团队子代理单独指定模型、推理档位与预设</td>
-<td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>未提交时显示角标，一键把提交指令草稿填进输入框</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>未提交时显示角标，一键把提交指令草稿填进输入框</td>
 <td width="50%" valign="top"><img src="project-overview/icon-180.png" width="34" align="left"><b><a href="project-overview/README.md">project-overview</a></b> · v0.1.0<br><code>h-dsh-project-overview</code><br>把记忆卡与交接件收成一页看板，可改状态、复制引用</td>
-<td width="50%" valign="top">
+</tr>
+<tr>
+<td colspan="2" valign="top">
 
 <sub><b>Platform</b><br>Windows 11 + Web UI；只有 `win-notify` 与 `git-status` 需要 Windows。</sub>
 
@@ -107,7 +106,6 @@ independent from the rest of the family. Two plugins declare peer dependencies o
 | `h-dsh-notify` | ✅ toast + optional WinRT fallback | ✅ browser Notification | ⚠️ browser Notification only |
 | `h-dsh-seedream` | ✅ | ✅ | ✅ |
 | `h-dsh-tokens-stats` | ✅ | ✅ | ✅ |
-| `h-dsh-font-theme` | ✅ | ✅ | ✅ |
 | `h-dsh-team-model` | ✅ | ✅ | ✅ |
 | `h-dsh-git-status` | ✅ PowerShell probes | ⚠️ desktop-only badge | ❌ |
 | `h-dsh-project-overview` | ✅ | ✅ | ✅ |
@@ -135,7 +133,7 @@ language-neutral.
 
 ## Status
 
-- All seven packages pass a syntax check, carry no secrets, and are MIT-licensed ([LICENSE](LICENSE)).
+- All six packages pass a syntax check, carry no secrets, and are MIT-licensed ([LICENSE](LICENSE)).
 - `project-overview` and `git-status` are the newest (0.1.0): usable daily, still missing polish.
 - Nothing is published to npm, and there is no release cadence — versions move when something breaks.
 
@@ -146,7 +144,7 @@ language-neutral.
 - [x] Self-contained `scripts/` for `notify` and `seedream`
 - [x] Icons for every package (`icon-180.png`)
 - [ ] Screenshots of the actual panels inside the desktop client
-- [ ] A marketplace index so `设置 → 插件 → Discover` can list this repo
+- [x] A marketplace index ([`market-index.json`](market-index.json)) so `设置 → 插件 → Discover` can list this repo
 - [ ] Split host/client halves of the two 0.1.0 plugins
 
 </details>

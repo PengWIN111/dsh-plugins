@@ -323,7 +323,7 @@ export function mount(ctx, config, options = {}) {
     return typeof ctx.effect === 'function' ? ctx.effect(() => dispose, 'h-dsh-team-model: patch') : dispose
   })
 
-  // 健康行数据通道：页面每次加载时由 host 半身塞一行 global（同 font-theme 的做法），
+  // 健康行数据通道：页面每次加载时由 host 半身塞一行 global（同其它插件的 global 注入做法），
   // 浏览器半身读 globalThis.__local_team_model__，读不到就退灰态。
   if (typeof ctx.on === 'function') {
     ctx.effect(() => ctx.on('webserver/index-inject', (table) => {
