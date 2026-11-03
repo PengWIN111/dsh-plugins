@@ -36,7 +36,7 @@ function originAllowed(req) {
 /**
  * git add 守卫自己的日志落点：`~\.dsh\state\h-dsh-git-status\guard.log`
  * （2026-11-03 口径：写**本插件自己的** state 目录，不跨插件耦合；
- *   行内字段与迁移前逐字相同，验收判官只改路径、不改形状）。
+ *   原有字段逐字相同，2026-11-04 起追加 `at` 时间戳；判官两态都认）。
  */
 export function guardLogPath() {
   const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
@@ -48,7 +48,9 @@ function logGuardLine(entry) {
   try {
     const file = guardLogPath()
     fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.appendFileSync(file, JSON.stringify(entry) + '\n', 'utf8')
+    // 追加 `at`（ISO 8601）：判官据此精确比较，不再退到文件 mtime；已有 at 的行原样保留。
+    const row = entry && Object.prototype.hasOwnProperty.call(entry, 'at') ? entry : { at: new Date().toISOString(), ...entry }
+    fs.appendFileSync(file, JSON.stringify(row) + '\n', 'utf8')
   } catch (e) { /* 日志失败不许影响业务 */ }
 }
 
