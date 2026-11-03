@@ -23,6 +23,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 
+import { createGitAddGuard } from './git-add-guard.js'
+
 /** 跨站守卫：浏览器对同源 POST 也会带 Origin，故只认回环主机名；无 Origin（curl/同源 GET）放行 */
 function originAllowed(req) {
   const o = req.headers && req.headers.origin
@@ -31,8 +33,27 @@ function originAllowed(req) {
   catch { return false }
 }
 
+/**
+ * git add 守卫自己的日志落点：`~\.dsh\state\h-dsh-git-status\guard.log`
+ * （2026-11-03 口径：写**本插件自己的** state 目录，不跨插件耦合；
+ *   行内字段与迁移前逐字相同，验收判官只改路径、不改形状）。
+ */
+export function guardLogPath() {
+  const home = process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
+  return path.join(home, 'state', 'h-dsh-git-status', 'guard.log')
+}
+
+/** 同步 append 一行 JSON；**永不抛**（写不了日志不许影响业务）。 */
+function logGuardLine(entry) {
+  try {
+    const file = guardLogPath()
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.appendFileSync(file, JSON.stringify(entry) + '\n', 'utf8')
+  } catch (e) { /* 日志失败不许影响业务 */ }
+}
+
 export const name = 'h-dsh-git-status'
-export const inject = ['webServer']
+export const inject = ['webServer', 'tools']
 
 const ROUTE = '/api/gitstatus'
 const MAX_FILES = 200
@@ -42,6 +63,41 @@ const STATUS_TTL_MS = 2000  // 同一快照的最小复用间隔（并发合并�
 
 export function apply(ctx) {
   const { webServer } = ctx
+
+  // ---------- git add 硬约束（2026-11-03 从 superagent 插件剥离而来）----------
+  // 规则本体见 `lib/git-add-guard.js`（判定核心与 `工具\hooks\git-add-guard.cjs` 逐字同构）。
+  // 登记 seam 是 `ctx.tools.guard(fn)`：同步、返回字符串即拒、`undefined` 放行、单调不可 force-allow。
+  // 装不上只 warn：这条约束坏了不能把整个插件（连带未提交角标）拖下水。
+  const warn = (msg) => {
+    try {
+      if (typeof ctx?.logger?.warn === 'function') ctx.logger.warn(`[git-status] ${msg}`)
+      else console.warn(`[git-status] ${msg}`)
+    } catch (e) { /* 日志失败不影响插件 */ }
+  }
+
+  ctx.effect(() => {
+    let gitAddGuard = null
+    /** 只在「拦了」或「读不懂 ⇒ fail-open」时落一行 guard.log；正常放行不刷。 */
+    const onGuardDecision = (d) => {
+      if (d.action !== 'deny' && d.unreadable !== true) return
+      logGuardLine(gitAddGuard.describe())
+    }
+    let dispose = null
+    try {
+      // ⚠ `.install(` 必须紧邻构造行：`工具\hooks\git-add-guard.cjs` 的 `--native-probe` /
+      //   `--check` 用「createGitAddGuard 之后 800 字符内出现 .install(」判「已接线」；
+      //   把 onDecision 内联进构造调用会把距离撑长而**被漏检**（window 已由 300 放宽到 800）。
+      gitAddGuard = createGitAddGuard({ mode: 'deny', onDecision: onGuardDecision, logger: warn })
+      dispose = gitAddGuard.install(ctx.tools)
+      logGuardLine({ event: 'native-guard', guard: 'git-add', action: 'install', ok: true, mode: gitAddGuard.mode })
+    } catch (err) {
+      warn(`原生 guard 装不上（git add 约束将不生效）：${err && err.message ? err.message : String(err)}`)
+      logGuardLine({ event: 'native-guard', guard: 'git-add', action: 'install', ok: false, message: String(err && err.message ? err.message : err) })
+    }
+    return () => {
+      try { if (typeof dispose === 'function') dispose() } catch (e) { /* 宿主可能已先收走 */ }
+    }
+  }, 'git-status: git-add guard')
 
   // ---------- 固定仓列表 ----------
   let repoCache = { at: 0, repos: [] }

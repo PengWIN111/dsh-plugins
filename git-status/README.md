@@ -16,6 +16,32 @@ Puts a dirty-file badge in the session header; one click lists uncommitted files
 - **只读、安全边界明确**：后端只跑 `git status`，不 stage、不 commit、不写工作区任何文件；仓列表由插件自己解析，**不接受调用方传仓路径**。
 - **不做定时轮询**：点击、窗口切回可见、窗口重新获得焦点时才查；客户端 2 秒防抖 + 3 秒超时，服务端同一次结果 2 秒内复用、并保证同一时刻只有一次查询在飞。
 
+## 附带：git add 硬约束（宿主原生 guard · 2026-11-03 起）
+
+这个插件除了角标，还承担本工作区的**一条硬约束**：禁止「暂存整个工作区」的 git 命令
+（`git add -A` / `git add .` / `--all` / `:/` / `*`）。原因：本工作区会同时有别的会话在写，
+`git add -A` 已实测卷走过对方 10 个未提交文件。
+
+- **实现**：`lib/git-add-guard.js` 的 `gitAddVerdictOf`（纯函数）＋ `createGitAddGuard`；
+  `lib/index.js` 的 `apply()` 里用 **`ctx.tools.guard(fn)`** 注册（因此 `inject` 多了 `tools`）。
+  这个 seam 是**同步、单调**的：返回字符串即拒（拒因逐字交回模型）、`undefined` 放行，
+  且任何守卫都不能 force-allow 别人已拒的调用。
+- **与角标互不牵连**：装不上只 `warn` 一句，不拖累未提交角标那条链路。
+- **判定口径**：按 `&&` `;` `|` `&` 与换行切段，只认**引号外**的 `git add` 命令词 ——
+  所以 `git commit -m "禁用 git add -A"` 这种**描述**不会误拦；`git add -- <显式路径>`
+  与 `git add -u`（只动已跟踪文件）也不拦。
+- **日志**：`~\.dsh\state\h-dsh-git-status\guard.log`，一行一条 JSON。
+  `{"event":"native-guard","guard":"git-add","action":"install","ok":true,…}` ＝ 本版已加载且守卫装上；
+  拦截时另写一行 `describe()` 统计（**不含命令原文**，可长期留档）。
+- **失败策略是 fail-open**：`exec` 形状读不懂 ⇒ 放行并计入 `stats.unreadable`。
+  理由：fail-closed 会让「所有 shell 命令全被拒」，宿主改一次 `exec` 形状就瘫掉会话，
+  比漏拦一条 `git add -A` 严重得多；漏拦靠 `unreadable` 计数暴露。
+- **已知绕过面**（不假装挡住）：`run_code`（PTC）里拼的命令、`cmd /c` / `pwsh -Command` 二段解析、
+  `git -c … add`、把 `git add` 经 `xargs` 喂进去、以及任何不经 `pwsh` / `bash` 工具的写入。
+- **迁移自**：2026-11-03 从 `local-personal-superagent` 插件剥离而来（工作区级约束不该挂在业务插件上）。
+  `工具\hooks\git-add-guard.cjs --check` 有一条**反向断言**：superagent 侧一旦再出现
+  `createGitAddGuard` / `gitAddVerdictOf` 就报红——防止两份 guard 同时装、同一条命令判两次。
+
 ## 安装
 
 官方安装通道是 `dsh plugin --profile desktop add <spec>`：它把参数转给 profile 目录的 pnpm，并把声明了 `dsh.bundle` 的包追加进该 profile 的 `dsh.profile.bundles`（新装的组合包默认启用）。**不要**手工把目录拷进 `plugins\` 再往 `package.json` 里加 `file:` 依赖——那不是官方路径，装完常常不生效。
