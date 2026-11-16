@@ -347,11 +347,26 @@ export function apply(ctx, rawConfig) {
           const stillBroken = broken.get(sessionId)
           const nothingToDo = (bucket === undefined || bucket.size === 0) && (stillBroken === undefined || stillBroken.size === 0)
           if (nothingToDo) return                                    // 没改过脚本也没有欠账 ⇒ 零成本退出
+
+          // ── 熔断必须发生在**扫文件之前**（判据「配额用尽后不再每轮白查」）──────────
+          //   配额用尽后闸门已经不回灌了，还继续每轮读盘检查 = 纯白花时间、且日志里
+          //   每轮都有一条 fail，让人误以为闸门还在工作。此处一次性收摊。
+          const used = steers.get(sessionId) ?? 0
+          if (config.mode === 'enforce' && used >= config.maxSteersPerTurn) {
+            warn(`语法闸已达本会话上限（${used}），停止检查与回灌：${[(bucket ? [...bucket.keys()] : []), (stillBroken ? [...stillBroken] : [])].flat().join(', ')}`)
+            diag({ event: 'ceiling', session: sessionId, turn, steers: used })
+            pending.delete(sessionId)
+            broken.delete(sessionId)
+            return
+          }
+
           pending.delete(sessionId)                                  // 每批只查一次，新改动由后续 intent 重新记入
 
           // 候选 = 本回合新改的 ∪ 上次判红还没修的。后者是「模型只回话不改文件」的护栏。
           const candidates = new Set([...(bucket?.keys() ?? []), ...(stillBroken ?? [])])
-          const files = [...candidates].slice(0, config.maxFilesPerTurn)
+          const all = [...candidates]
+          const files = all.slice(0, config.maxFilesPerTurn)
+          const deferred = all.slice(config.maxFilesPerTurn)
           const failures = []
           const passed = []
           for (const file of files) {
@@ -370,20 +385,21 @@ export function apply(ctx, rawConfig) {
             if (stillBroken !== undefined && stillBroken.size === 0) broken.delete(sessionId)
             steers.delete(sessionId)
           }
+          // ⚠ 被上限截掉的文件不许静默丢：放回待查清单，下一轮继续（判据「截断不许静默丢」）。
+          //   否则「本轮改动的 N 个」是个谎，闸门等于放行了没查过的文件。
+          if (deferred.length > 0) for (const file of deferred) note(sessionId, file)
           const cost = Date.now() - started
           if (failures.length === 0) {
-            diag({ event: 'pass', session: sessionId, turn, files: files.length, ms: cost })
-            if (config.debug) warn(`${files.length} 个脚本语法通过（${cost} ms）`)
+            diag({ event: 'pass', session: sessionId, turn, files: files.length, deferred: deferred.length, ms: cost })
+            if (config.debug) warn(`${files.length} 个脚本语法通过（${cost} ms）${deferred.length > 0 ? `，${deferred.length} 个顺延` : ''}`)
             return
           }
 
           const key = sessionId
-          const used = steers.get(key) ?? 0
-          const text = renderFeedback(failures, { checked: files.length })
-          diag({ event: 'fail', session: sessionId, turn, files: files.length, failed: failures.length, mode: config.mode, steers: used, ms: cost, detail: summarize(failures) })
+          const text = renderFeedback(failures, { checked: files.length, unchecked: deferred.length })
+          diag({ event: 'fail', session: sessionId, turn, files: files.length, deferred: deferred.length, failed: failures.length, mode: config.mode, steers: used, ms: cost, detail: summarize(failures) })
 
           if (config.mode === 'report') return                     // 只记录
-          if (used >= config.maxSteersPerTurn) { warn(`语法闸已达本会话上限（${used}），不再回灌：${failures.map((item) => item.filename).join(', ')}`); return }
           if (payload?.signal?.aborted === true) return
 
           agent.steer({

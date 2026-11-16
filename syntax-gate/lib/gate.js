@@ -101,11 +101,15 @@ export function locate(error) {
  * 给模型看的回灌文本：一段话 + 逐条定位。**不写建议、不写教程**，只说他必须改什么。
  * ⚠ failure 的形状是 `{ filename, name, error: { line, column, message } }`（checkOne 的产出）；
  *   line/column 在 `error` 里，不在 failure 顶层 —— 曾经在这里读错层级，回灌文本因此丢了行号。
+ * ⚠ `options.unchecked`：被 `maxFilesPerTurn` 截掉、**这一轮根本没查**的文件数。必须点名 ——
+ *   否则「本轮改动的 N 个」是个谎，闸门等于静默放行了没查过的文件（判据 probe-defects ①）。
  */
 export function renderFeedback(failures, options = {}) {
   const checked = Number(options.checked ?? failures.length)
+  const unchecked = Number(options.unchecked ?? 0)
   if (failures.length === 0) return ''
-  const heading = `语法闸：本轮改动的 ${checked} 个脚本里有 ${failures.length} 个没通过语法检查。`
+  const scope = unchecked > 0 ? `本轮改动的 ${checked + unchecked} 个脚本里，查了 ${checked} 个、有 ${failures.length} 个没通过语法检查` : `本轮改动的 ${checked} 个脚本里有 ${failures.length} 个没通过语法检查`
+  const heading = `语法闸：${scope}。`
   const rule = '这些文件现在是坏的，先修到通过再继续；不要先向我确认，也不要只解释。'
   const items = failures.map((failure) => {
     const detail = failure.error ?? {}
@@ -113,7 +117,8 @@ export function renderFeedback(failures, options = {}) {
     const reason = detail.message ?? failure.message ?? '语法错误'
     return `- ${where}  ${failure.name ?? 'SyntaxError'}: ${reason}`
   })
-  return [heading, rule, '', ...items].join('\n')
+  const tail = unchecked > 0 ? [`另有 ${unchecked} 个本轮没检查（超过单次上限），下一轮继续查。`] : []
+  return [heading, rule, '', ...items, ...tail].join('\n')
 }
 
 /** 写诊断日志用的一行摘要（不含正文，避免把源码带进日志）。 */

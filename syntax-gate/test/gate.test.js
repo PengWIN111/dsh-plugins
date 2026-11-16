@@ -48,6 +48,25 @@ function hostileCtx() {
   })
 }
 
+/** 读诊断日志里某会话某类事件的条数 —— 看不见的状态只能通过它验。 */
+function diagCount(sessionId, event) {
+  const file = path.join(os.tmpdir(), 'h-dsh-syntax-gate', 'gate.jsonl')
+  let text = ''
+  try { text = fs.readFileSync(file, 'utf8') } catch { return 0 }
+  return text.split('\n')
+    .filter((line) => line !== '')
+    .map((line) => { try { return JSON.parse(line) } catch { return null } })
+    .filter((entry) => entry !== null && entry.session === sessionId && entry.event === event).length
+}
+
+/**
+ * 诊断日志是**追加**的，同一 sessionId 跨多次运行会累积（实测:同号跑到第 8 遍数是 14）。
+ * 用带随机后缀的会话名，判据才是「本次运行」的数。
+ */
+function uniqueSession(prefix) {
+  return `${prefix}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`
+}
+
 // ── 纯函数层 ────────────────────────────────────────────────────────────────
 test('extensionOf / isCandidate：扩展名与排除段', () => {
   assert.equal(extensionOf('a/b/c.CJS'), '.cjs')
@@ -187,6 +206,40 @@ test('maxSteersPerTurn 上限在整个会话内生效（不是每轮重置）', 
   await listeners.get('fs/write-intent')[0]({ targetKey: bad }, { agent }, () => undefined)
   for (const turn of [1, 2, 3, 4]) await listeners.get('agent/turn-stopping')[0]({ agent, turn, signal: { aborted: false } })
   assert.equal(steered.length, 2, '上限是 2 就只能是 2，否则会和模型顶成死循环')
+})
+
+test('配额用尽后不再每轮白查（熔断必须在扫文件之前）', async () => {
+  const dir = tmp()
+  const bad = write(dir, 'bad.cjs', 'const = 1\n')
+  const steered = []
+  const session = uniqueSession('ceiling')
+  const agent = { session: { id: session }, steer: (message) => steered.push(message) }
+  const { ctx, listeners } = createCtx({ fs: { processPath: (target) => target.targetKey } })
+  apply(ctx, { maxSteersPerTurn: 1 })
+  await listeners.get('fs/write-intent')[0]({ targetKey: bad }, { agent }, () => undefined)
+  const stop = listeners.get('agent/turn-stopping')[0]
+  for (const turn of [1, 2, 3, 4]) await stop({ agent, turn, signal: { aborted: false } })
+  assert.equal(steered.length, 1, '配额 1 只回灌 1 次')
+  // 配额用尽后闸门已放弃回灌，就不该继续每轮读盘检查（成本常在、日志还假装在工作）
+  assert.equal(diagCount(session, 'fail'), 1, '配额用尽后仍在查文件 ⇒ 每轮白花时间')
+  assert.equal(diagCount(session, 'ceiling'), 1, '收摊必须留一条可观测记录')
+})
+
+test('maxFilesPerTurn 截断不许静默丢：必须点名，且下一轮真的补查', async () => {
+  const dir = tmp()
+  const bad = []
+  for (let index = 0; index < 5; index += 1) bad.push(write(dir, `b${index}.cjs`, 'const = 1\n'))
+  const steered = []
+  const agent = { session: { id: 's5c' }, steer: (message) => steered.push(message) }
+  const { ctx, listeners } = createCtx({ fs: { processPath: (target) => target.targetKey } })
+  apply(ctx, { maxFilesPerTurn: 3, maxSteersPerTurn: 9 })
+  const intent = listeners.get('fs/write-intent')[0]
+  for (const file of bad) await intent({ targetKey: file }, { agent }, () => undefined)
+  const stop = listeners.get('agent/turn-stopping')[0]
+  await stop({ agent, turn: 1, signal: { aborted: false } })
+  assert.match(steered[0].content[0].text, /另有\s*2\s*个/, '被截断的文件必须点名，否则闸门谎报检查范围')
+  await stop({ agent, turn: 2, signal: { aborted: false } })
+  assert.match(steered[1].content[0].text, /b3\.cjs|b4\.cjs/, '顺延的文件下一轮必须真的进入检查，否则等于丢弃')
 })
 
 test('mode=report 只记日志不回灌', async () => {
