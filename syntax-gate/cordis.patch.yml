@@ -1,0 +1,18 @@
+# dsh.bundle.patch —— 行 id 必须唯一且 = package.json 的 name = 运行时模块名。
+# config 是**整段替换**：这里把每个键都写全，漏键会静默落回 schema/代码默认值。
+- insert:
+    - id: h-dsh-syntax-gate
+      name: h-dsh-syntax-gate
+      config:
+        enabled: true
+        mode: enforce
+        maxSteersPerTurn: 2
+        maxFilesPerTurn: 40
+        extensions:
+          - .cjs
+          - .js
+          - .mjs
+        excludedSegments:
+          - node_modules
+          - .git
+        debug: false

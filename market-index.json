@@ -45,6 +45,12 @@
           "en": "Project",
           "zh-cn": "项目管理"
         }
+      },
+      "quality": {
+        "title": {
+          "en": "Quality Gates",
+          "zh-cn": "质量闸"
+        }
       }
     }
   },
@@ -284,6 +290,45 @@
             "url": "https://github.com/PengWIN111/dsh-plugins",
             "commit": "03022098ca3c9293dcbcda5d980eac7e64b03578",
             "path": "project-overview"
+          }
+        }
+      ]
+    },
+    {
+      "name": "h-dsh-syntax-gate",
+      "title": {
+        "en": "Syntax Gate",
+        "zh-cn": "语法闸"
+      },
+      "description": {
+        "en": "Checks the .cjs/.js/.mjs files a turn changed before it closes; failures are fed back so the model must fix them before finishing.",
+        "zh-cn": "回合收尾前检查本轮改过的 .cjs/.js/.mjs；不过就把错误回灌给模型，先修好才能收工。"
+      },
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/syntax-gate#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "syntax-gate"
+      },
+      "metadata": {
+        "category": "quality",
+        "keywords": [
+          "syntax",
+          "gate",
+          "check",
+          "verify",
+          "语法",
+          "闸"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1794820338,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "path": "syntax-gate"
           }
         }
       ]
