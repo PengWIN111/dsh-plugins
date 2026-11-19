@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Chat enhancement",
+    "description": "Adds the user metadata that the official web app and app carry on every turn (date, weekday, location, platform, language) plus the identity line, with an optional usage note. Location is user-supplied or falls back to the IANA time zone; no geolocation is performed.",
+    "detail": "docs/DETAIL.md"
+  }
+}

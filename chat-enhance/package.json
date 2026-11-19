@@ -1,0 +1,48 @@
+{
+  "name": "h-dsh-chat-enhance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "聊天增强：把官方网页端/App 每轮携带的用户元信息（日期,星期,所在地,平台,语言）与身份行注入到 DSH 会话。",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "chat",
+    "metadata",
+    "latest_reminder"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "checks"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-0 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  }
+}

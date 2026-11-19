@@ -1,0 +1,34 @@
+# h-dsh-chat-enhance —— 包内 bundle patch（不是 profile 层）
+#
+# id 必须唯一且 = package.json 的 name = 运行时模块名。
+# config 是整段替换：本行写到的每个键都要在这里写全，漏键会静默回落 schema 默认值。
+# 本版本没有 Config 导出（纯 JS 自校验），因此这里写什么就按 normalizeConfig 兜底。
+- insert:
+    - id: h-dsh-chat-enhance
+      name: h-dsh-chat-enhance
+      config:
+        enabled: true
+        meta:
+          enabled: true
+          # 所在地：官方由用户手选，不做定位。留空 ⇒ 回落到 IANA 时区名（Asia/Shanghai）。
+          location: ''
+          platform: App
+          language: 中文
+          # true ⇒ 元信息带 HH:MM，文本每分钟变 ⇒ 每步都会重新注入快照（更多 token）。
+          includeTime: false
+          instruction: true
+          order: 150
+        identity:
+          # 默认关，与 lib/config.js 的 DEFAULTS 和 README §4 一致。
+          # 理由（实测）：DSH 自己已有英文人格段（harness:identity + preset 的 personaPrefix），
+          # 再叠这句中文原文等于同义重复；且它是中文，在英文系统提示里是语言信号。
+          # 2026-11-19 实机确认：置 true 时它真的出现在系统提示正文 L5 位置。
+          enabled: false
+          text: 该助手为DeepSeek，由深度求索公司创造。
+          order: 100
+        # 人格风格：off / fish / custom。
+        # 生效方式：在 agent 作用域注册与预设**同名**的段（deployment:persona-prefix），
+        # 按「就近层覆盖远层」顶掉预设人格；工具与行为完全不动。
+        # 注意：已在跑的会话保留旧人格，要用新风格请**新开会话**。
+        style: fish
+        customText: ''
