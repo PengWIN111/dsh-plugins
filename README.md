@@ -1,21 +1,21 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img src="assets/banner-light.svg" alt="H-dsh plugins — six plugins for the DeepSeek Harness desktop client" width="880">
+  <img src="assets/banner-light.svg" alt="H-dsh plugins — eight plugins for the DeepSeek Harness desktop client" width="880">
 </picture>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
-  <img alt="DSH desktop 0.2.1-rc.5" src="https://img.shields.io/badge/DSH%20desktop-0.2.1--rc.5-4D6BFE?style=flat-square">
-  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-4d5562?style=flat-square">
+  <img alt="DSH desktop 0.2.2-rc.5" src="https://img.shields.io/badge/DSH%20desktop-0.2.2--rc.5-4D6BFE?style=flat-square">
+  <img alt="8 plugins" src="https://img.shields.io/badge/plugins-8-4d5562?style=flat-square">
   <img alt="Platform: Windows 11 and Web UI" src="https://img.shields.io/badge/platform-Windows%2011%20%2B%20Web%20UI-6e7781?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e7781?style=flat-square">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh.md">中文</a></p>
 
-<h3 align="center">Six plugins for one desktop client — the ones I actually use.</h3>
+<h3 align="center">Eight plugins for one desktop client — the ones I actually use.</h3>
 
-<p align="center"><a href="#the-six-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#security-and-keys">Security &amp; keys</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
+<p align="center"><a href="#the-eight-plugins">Plugins</a> · <a href="#install">Install</a> · <a href="#security-and-keys">Security &amp; keys</a> · <a href="#compatibility">Compatibility</a> · <a href="#design-rules">Design rules</a> · <a href="#status">Status</a></p>
 
 ---
 
@@ -25,7 +25,7 @@
 A DSH plugin is an ordinary npm-style package a *profile* loads at startup — a host half (`lib/index.js`)
 and, optionally, a browser half (`lib/client.js`).
 
-These six are not samples. They are the plugins I run every day, cleaned up into self-contained
+These eight are not samples. They are the plugins I run every day, cleaned up into self-contained
 packages: no paths into my machine, no hidden scripts, no private config.
 
 | Claim | What it means in practice |
@@ -37,7 +37,7 @@ packages: no paths into my machine, no hidden scripts, no private config.
 > [!NOTE]
 > The plugin ABI is **not frozen**. A DSH upgrade can break any of these; each plugin README states what it depends on, and the table below records what was tested.
 
-## The six plugins
+## The eight plugins
 
 <table>
 <tr>
@@ -51,6 +51,10 @@ packages: no paths into my machine, no hidden scripts, no private config.
 <tr>
 <td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>Uncommitted-change badge, with a one-click commit message draft in the composer</td>
 <td width="50%" valign="top"><img src="project-overview/icon-180.png" width="34" align="left"><b><a href="project-overview/README.md">project-overview</a></b> · v0.1.0<br><code>h-dsh-project-overview</code><br>Memory cards and handoff pages on one board: change status, copy references</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="chat-enhance/icon-180.png" width="34" align="left"><b><a href="chat-enhance/README.md">chat-enhance</a></b> · v0.1.0<br><code>h-dsh-chat-enhance</code><br>Injects the per-turn user metadata the official web/App client carries (date, weekday, location, platform, language) into DSH sessions; optional persona layer</td>
+<td width="50%" valign="top"><img src="syntax-gate/icon-180.png" width="34" align="left"><b><a href="syntax-gate/README.md">syntax-gate</a></b> · v0.1.0<br><code>h-dsh-syntax-gate</code><br>Checks the .cjs/.js/.mjs files a turn touched before it closes; failures go back to the model to fix</td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
@@ -134,8 +138,12 @@ repo.
 | `h-dsh-team-model` | ✅ | ✅ | untested |
 | `h-dsh-git-status` | ✅ PowerShell probes | ⚠️ desktop-only badge | ❌ not supported |
 | `h-dsh-project-overview` | ✅ | ✅ | untested |
+| `h-dsh-syntax-gate` | ✅ | ✅ | untested |
+| `h-dsh-chat-enhance` | ✅ | ✅ | untested |
 
-**Verified on 2026-10-30**: DSH Desktop **0.2.1-rc.5** · Windows 11 · PowerShell **7.6.9**.
+**Verified**: the first six rows on **2026-10-30** against DSH Desktop **0.2.1-rc.5**; `syntax-gate` and
+`chat-enhance` on **2026-11-24** against **0.2.2-rc.5**. All on Windows 11 · PowerShell **7.6.10**.
+The badge above tracks the DSH version currently targeted, not the version every row was tested on.
 Anything newer is untested, not "unsupported" — each plugin README states the exact ABI surface it
 touches. Runtime Node: **≥ 18** for every package except `h-dsh-tokens-stats`, which needs **≥ 22.15**
 (it uses `node:zlib` `zstdDecompressSync`); DSH ships a runtime that satisfies this.
@@ -169,11 +177,11 @@ language-neutral.
 | `h-dsh-git-status` | 0.1.0 | ≥ 18 |
 | `h-dsh-project-overview` | 0.1.0 | ≥ 18 |
 
-- All six packages pass a syntax check, carry no secrets, and are MIT-licensed ([LICENSE](LICENSE)).
+- All eight packages pass a syntax check, carry no secrets, and are MIT-licensed ([LICENSE](LICENSE)).
 - `seedream`, `git-status` and `project-overview` are the newest (0.1.0): usable daily, still missing polish.
 - Nothing is published to npm, and there is no release cadence — versions move when something breaks.
 - `market-index.json` is a [DSH plugin-market index](https://github.com/deepseek-ai/deepseek-harness)
-  (format 1) for all six packages.
+  (format 1) for all eight packages.
 
 <details>
 <summary>Roadmap</summary>

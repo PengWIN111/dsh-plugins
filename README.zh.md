@@ -1,21 +1,21 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img src="assets/banner-light.svg" alt="H-dsh plugins —— DeepSeek Harness 桌面端的六个插件" width="880">
+  <img src="assets/banner-light.svg" alt="H-dsh plugins —— DeepSeek Harness 桌面端的八个插件" width="880">
 </picture>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
-  <img alt="DSH desktop 0.2.1-rc.5" src="https://img.shields.io/badge/DSH%20desktop-0.2.1--rc.5-4D6BFE?style=flat-square">
-  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-4d5562?style=flat-square">
+  <img alt="DSH desktop 0.2.2-rc.5" src="https://img.shields.io/badge/DSH%20desktop-0.2.2--rc.5-4D6BFE?style=flat-square">
+  <img alt="8 plugins" src="https://img.shields.io/badge/plugins-8-4d5562?style=flat-square">
   <img alt="Platform: Windows 11 and Web UI" src="https://img.shields.io/badge/platform-Windows%2011%20%2B%20Web%20UI-6e7781?style=flat-square">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e7781?style=flat-square">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>中文</b></p>
 
-<h3 align="center">同一个桌面端的六个插件 —— 我每天都在用的那六个。</h3>
+<h3 align="center">同一个桌面端的八个插件 —— 我每天都在用的那八个。</h3>
 
-<p align="center"><a href="#六个插件">插件</a> · <a href="#安装">安装</a> · <a href="#安全与密钥">安全与密钥</a> · <a href="#适配性">适配性</a> · <a href="#设计原则">设计原则</a> · <a href="#状态">状态</a></p>
+<p align="center"><a href="#八个插件">插件</a> · <a href="#安装">安装</a> · <a href="#安全与密钥">安全与密钥</a> · <a href="#适配性">适配性</a> · <a href="#设计原则">设计原则</a> · <a href="#状态">状态</a></p>
 
 ---
 
@@ -25,7 +25,7 @@
 DSH 插件就是 profile 在启动时加载的普通 npm 风格包 —— 一个 host 半身（`lib/index.js`），
 可选一个浏览器半身（`lib/client.js`）。
 
-这六个不是示例，是我每天在跑的插件，清理成自包含的包：不指向我机器里的路径、没有隐藏脚本、
+这八个不是示例，是我每天在跑的插件，清理成自包含的包：不指向我机器里的路径、没有隐藏脚本、
 没有私有配置。
 
 | 主张 | 落到实处的意思 |
@@ -37,7 +37,7 @@ DSH 插件就是 profile 在启动时加载的普通 npm 风格包 —— 一个
 > [!NOTE]
 > 插件 ABI **没有冻结**。DSH 升级可能打断其中任何一个；每个插件 README 都写了它依赖什么，下表记录了验证过的环境。
 
-## 六个插件
+## 八个插件
 
 <table>
 <tr>
@@ -51,6 +51,10 @@ DSH 插件就是 profile 在启动时加载的普通 npm 风格包 —— 一个
 <tr>
 <td width="50%" valign="top"><img src="git-status/icon-180.png" width="34" align="left"><b><a href="git-status/README.md">git-status</a></b> · v0.1.0<br><code>h-dsh-git-status</code><br>有未提交改动就显示角标，一键把提交指令草稿填进输入框</td>
 <td width="50%" valign="top"><img src="project-overview/icon-180.png" width="34" align="left"><b><a href="project-overview/README.md">project-overview</a></b> · v0.1.0<br><code>h-dsh-project-overview</code><br>把记忆卡与交接件收成一页看板：改状态、复制引用</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="chat-enhance/icon-180.png" width="34" align="left"><b><a href="chat-enhance/README.md">chat-enhance</a></b> · v0.1.0<br><code>h-dsh-chat-enhance</code><br>把官方网页端/App 每轮带的那份用户元信息（日期、星期、所在地、平台、语言）注入 DSH 会话；可选人格层</td>
+<td width="50%" valign="top"><img src="syntax-gate/icon-180.png" width="34" align="left"><b><a href="syntax-gate/README.md">syntax-gate</a></b> · v0.1.0<br><code>h-dsh-syntax-gate</code><br>回合收尾前检查本轮改过的 .cjs/.js/.mjs；不过就把错误回灌给模型，先修好才能收工</td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
@@ -128,8 +132,12 @@ dsh plugin --profile desktop add ./win-notify
 | `h-dsh-team-model` | ✅ | ✅ | 未验证 |
 | `h-dsh-git-status` | ✅ PowerShell 探针 | ⚠️ 仅桌面端角标 | ❌ 不支持 |
 | `h-dsh-project-overview` | ✅ | ✅ | 未验证 |
+| `h-dsh-syntax-gate` | ✅ | ✅ | 未验证 |
+| `h-dsh-chat-enhance` | ✅ | ✅ | 未验证 |
 
-**2026-10-30 实测环境**：DSH 桌面端 **0.2.1-rc.5** · Windows 11 · PowerShell **7.6.9**。
+**实测口径**：前六行于 **2026-10-30** 在 DSH 桌面端 **0.2.1-rc.5** 上验证；`syntax-gate` 与
+`chat-enhance` 于 **2026-11-24** 在 **0.2.2-rc.5** 上验证。均在 Windows 11 · PowerShell **7.6.10**。
+顶部徽章标的是当前对标的 DSH 版本，不是每一行的实测版本。
 更新的版本属「未验证」，不叫「不支持」—— 每个插件 README 写清了它摸到的 ABI 面。
 运行期 Node：除 `h-dsh-tokens-stats` 要 **≥ 22.15**（用 `node:zlib` 的 `zstdDecompressSync`）外，
 其余都是 **≥ 18**；DSH 自带的运行时满足。
@@ -159,10 +167,10 @@ dsh plugin --profile desktop add ./win-notify
 | `h-dsh-git-status` | 0.1.0 | ≥ 18 |
 | `h-dsh-project-overview` | 0.1.0 | ≥ 18 |
 
-- 六个包都过语法检查、都不含机密、都是 MIT（[LICENSE](LICENSE)）。
+- 八个包都过语法检查、都不含机密、都是 MIT（[LICENSE](LICENSE)）。
 - `seedream`、`git-status`、`project-overview` 是最新的（0.1.0）：能日用，细节还在打磨。
 - 都没发 npm，也没有发版节奏 —— 坏什么就什么时候改版本。
-- `market-index.json` 是给 DSH 插件市场用的索引（format 1），覆盖全部六个包。
+- `market-index.json` 是给 DSH 插件市场用的索引（format 1），覆盖全部八个包。
 
 <details>
 <summary>路线图</summary>

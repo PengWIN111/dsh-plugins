@@ -72,7 +72,7 @@
 
 > 精度边界（不是 bug）：宿主没有把「浏览器发出的 `clientTimeZone`」暴露给插件，所以本插件用的是**宿主进程**时区。桌面端两者同机，精度一致；将来接远端 Host 会退化成 Host 所在地。
 
-## 3 · 判据（七条，全 exit 0 才算过）
+## 3 · 判据（八条，全 exit 0 才算过）
 
 ```powershell
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-pure.cjs       # 25 条 · 纯函数
@@ -80,17 +80,21 @@
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-structure.cjs  # 57 条 · 清单/patch/locale/图标/client
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-live.cjs       # 12 条 · 实时性与去重
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-cost.cjs       # 12 条 · 体积与耗时预算
-.\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-persona.cjs    # 28 条 · 人格覆盖与正文质量
+.\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-persona.cjs    # 32 条 · 人格覆盖与正文质量
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-config.cjs     # 10 条 · Config 契约与 volatile 分布
+.\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-runtime-config.cjs  # 20 条 · 宿主真实入参（volatile 访问器）
 ```
 
-合计 **166 条断言**（25+22+57+12+12+28+10）。
+合计 **190 条断言**（25+22+57+12+12+32+10+20）。
 
 - `check-pure` 覆盖：归一化的兜底与告警、五段结构、跨日按给定时区、时区非法回落、`includeTime` 开关、地点逗号清理。
 - `check-apply` 覆盖：注册次数与参数、服务缺席、**敌意 Proxy ctx**、`ctx=null`、全抛 Proxy、注册抛错降级、provider 内部异常不外泄。
 - `check-structure` 覆盖：`engines.dsh` 必须在**顶层**、`insert.id/name` = 包名、config 键无拼写错、locale 无模板残留、图标大小、`files` 覆盖运行期文件。
 - `check-live` 覆盖：provider 是懒求值函数、跨日才变、**同日逐字节相同（故不重注入）**、`includeTime` 会打破去重、时区来源三档。
 - `check-cost` 覆盖：四档配置的体积上限、行数上限、formatter 缓存命中、**单次求值 < 120 µs**。
+- `check-persona` 覆盖：段名与 order、覆盖机制挂在 `agent.ctx`、正文逐条断言、反向断言（不许被加回来的条款）。
+- `check-config` 覆盖：`Config` 必须能导出、11 个 volatile 叶子字段与清单对账、**负控**（构造错误写法必须抛出同一文案同一路径）。
+- `check-runtime-config` 覆盖：拿宿主 Config 校验后的对象（volatile 是访问器）真调 `apply`、`inject` 声明存在、诊断字段齐全；含两条负控证明「不拆访问器必出错」。
 
 ## 3.4 · 成本（实测，2026-11-19）
 | 项 | 数值 |
@@ -333,7 +337,7 @@ validated.style.get()  // → 'fish'        ← 正确读法
 | `config` 是垃圾 | 逐键兜底，`notes` 计入诊断 |
 | `ctx` 是敌意 Proxy / null | 空转返回，不抛 |
 
-诊断落盘：`%TEMP%\chat-enhance\apply.jsonl`，每行一条 JSON，含 `branches`（走到了哪条分支）、`registered`、`timeZone`、`metaLine`。宿主自己的 `console.warn` 不落盘，所以必须自己写。
+诊断落盘：`%LOCALAPPDATA%\Temp\chat-enhance\apply.jsonl`，每行一条 JSON，含 `branches`（走到了哪条分支）、`registered`、`timeZone`、`metaLine`。宿主自己的 `console.warn` 不落盘，所以必须自己写。
 
 ## 6 · 已知边界
 

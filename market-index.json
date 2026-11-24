@@ -328,10 +328,53 @@
           "source": {
             "type": "git",
             "url": "https://github.com/PengWIN111/dsh-plugins",
-            "path": "syntax-gate"
+            "path": "syntax-gate",
+            "commit": "88fbdce08793ff3ea213481d5b64861b9677cc5c"
           }
         }
-      ]
+      ],
+      "icon": "syntax-gate/icon-180.png"
+    },
+    {
+      "name": "h-dsh-chat-enhance",
+      "title": {
+        "en": "Chat Enhance",
+        "zh-cn": "聊天增强"
+      },
+      "description": {
+        "en": "Injects the per-turn user metadata the official web/App client carries (date, weekday, location, platform, language) into DSH sessions, plus an optional persona layer.",
+        "zh-cn": "把官方网页端/App 每轮带的那份用户元信息（日期、星期、所在地、平台、语言）注入 DSH 会话，附带可切换的人格层。"
+      },
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/chat-enhance#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "chat-enhance"
+      },
+      "metadata": {
+        "category": "collaboration",
+        "keywords": [
+          "chat",
+          "metadata",
+          "reminder",
+          "persona",
+          "元信息",
+          "人格"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1795484124,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "commit": "3a416c3000ff878ed1a12ee0301cbdb92f8245c1",
+            "path": "chat-enhance"
+          }
+        }
+      ],
+      "icon": "chat-enhance/icon-180.png"
     }
   ]
 }
