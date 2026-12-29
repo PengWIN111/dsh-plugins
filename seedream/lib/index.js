@@ -40,6 +40,7 @@
 
 import path from 'node:path'
 import fs from 'node:fs'
+import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -53,8 +54,9 @@ const bundledScripts = path.join(pluginRoot, 'scripts')
 export const inject = ['tools', 'subprocess']
 
 /**
- * 模型档案：**一个工具、两个后端**。
- *   family   —— 'seedream'（火山方舟 Ark）| 'qwen'（阿里云百炼 DashScope），决定调哪个脚本
+ * 模型档案：**一个工具、三个后端**。
+ *   family   —— 'seedream'（火山方舟 Ark）| 'qwen'（阿里云百炼 DashScope）
+ *               | 'minimax'（MiniMax 开放平台 H3），决定调哪个脚本
  *   label    —— 弹窗与日志里的人话名
  *   sizes    —— 弹窗可选的分辨率/尺寸：(值, 说明)；值就是传给脚本 --size 的原文
  *   maxN     —— 单次张数上限；1 表示不支持组图
@@ -86,17 +88,18 @@ const MODELS = {
     maxRefs: 10,
     note: '画质最好｜单张｜慢约 4 倍',
   },
-  '4-5': {
+  '5-5': {
     family: 'seedream',
-    label: 'Seedream 4.5',
+    label: 'Seedream 5.5',
     sizes: [
-      { v: '2K', d: '默认档（仅 jpeg）' },
-      { v: '4K', d: '最高清（仅 jpeg）' },
-      { v: '3072x1920', d: '16:10，正好 3072×1920 桌面' },
+      { v: '2K', d: '默认档，比例由模型按提示词定' },
+      { v: '3K', d: '更清晰' },
+      { v: '4K', d: '最高清，最慢' },
+      { v: '1280x2832', d: '竖版手机壁纸 1280×2832' },
     ],
     maxN: 15,
     maxRefs: 10,
-    note: '多图融合一致性最稳（上一代，仅 jpeg）',
+    note: '最新一代｜画质最好｜可组图≤15｜约 18s/张',
   },
   '4-0': {
     family: 'seedream',
@@ -139,6 +142,38 @@ const MODELS = {
     maxN: 6,
     maxRefs: 3,
     note: '兼顾质量与速度｜PNG｜参考图≤3',
+  },
+  // 2026-12-14 新增：MiniMax 开放平台（MiniMax-H3-Image / Highspeed），走工作区脚本
+  // 工具\minimax-image\draw.cjs（端点 api.minimax.cn/v1/images/generations，参考图走 /v1/images/edits）。
+  // 官方推荐 4K 档效果最好；实测 4K 单张 PNG 约 24MB 会超会话附件 20MB 上限，
+  // 故本档默认 output_format=jpeg（见 validateArgs 里的 format 默认值），4K 也就能正常内嵌。
+  'minimax-h3': {
+    family: 'minimax',
+    label: 'MiniMax H3 图像',
+    sizes: [
+      { v: '4K', d: '官方推荐档，效果最好（约 4096² 面积，比例由提示词定）' },
+      { v: '2K', d: '更快更省，仍清晰' },
+      { v: '1K', d: '最快最省，适合草稿/组图' },
+      { v: '2720x1536', d: '16:9 横版（2K 面积）' },
+      { v: '1536x2720', d: '9:16 竖版（2K 面积）' },
+    ],
+    maxN: 10,
+    maxRefs: 16,
+    note: '16MP 出图｜可组图≤10｜参考图≤16｜默认 jpeg',
+  },
+  'minimax-h3-fast': {
+    family: 'minimax',
+    label: 'MiniMax H3 图像 高速版',
+    sizes: [
+      { v: '4K', d: '官方推荐档（参数与标准版相同，出图更快）' },
+      { v: '2K', d: '更快更省' },
+      { v: '1K', d: '最快' },
+      { v: '2720x1536', d: '16:9 横版（2K 面积）' },
+      { v: '1536x2720', d: '9:16 竖版（2K 面积）' },
+    ],
+    maxN: 10,
+    maxRefs: 16,
+    note: '同参数的高速版｜可组图≤10｜参考图≤16',
   },
 }
 /** 允许的模型档位（= MODELS 的键，顺序即弹窗选项顺序）。 */
@@ -187,6 +222,7 @@ const IMAGE_REF_SCHEMA = {
 export const Config = z.object({
   scriptPath: z.string().description('Seedream 的 draw.cjs 路径（相对 workspaceRoot 或绝对路径）。留空＝用插件自带的 scripts/draw.cjs。'),
   qwenScriptPath: z.string().description('千问的 draw.cjs 路径（相对 workspaceRoot 或绝对路径）。留空＝用插件自带的 scripts/qwen-draw.cjs。'),
+  minimaxScriptPath: z.string().description('MiniMax 的 draw.cjs 路径（相对 workspaceRoot 或绝对路径）。留空＝用插件自带的 scripts/minimax-draw.cjs。'),
   workspaceRoot: z.string().description('工作区根目录，相对路径的解析基准。留空＝按 workspaceRegistry / DSH_WORKSPACE 自动解析。'),
   outDir: z.string().description('出图落盘目录（两个后端共用），相对 workspaceRoot 或绝对路径。'),
   defaultModel: z.string().description('未显式传 model 时使用，见 MODELS 的键。'),
@@ -224,6 +260,35 @@ function resolveWorkspaceRoot(ctx, configured) {
 }
 
 /**
+ * 解析出图脚本的解释器：**安装目录之外的 node.exe**。
+ *
+ * why（不能再使用 process.execPath）：argv[0] 拿 `process.execPath` 当解释器，等于用主程序自己的 exe 起子进程，
+ * 子进程的进程名随之变成 `DeepSeek Harness`，它的 exe/dll 就一直占着 `...\Programs\DeepSeek Harness`。
+ * 主程序退出后只要这个子进程没收干净，安装器给该目录改名腾位时就必撞 **Windows error 32**（文件被占用）
+ * ⇒ rc.2 升级静默失败（已连挂 3 次）。换成运行时自带、且位于安装目录之外的 node.exe，出图子进程就不再碰安装目录。
+ *
+ * 顺序：DSH_NODE_EXE 环境变量 → 运行时自带 node → 兜底回退 process.execPath。
+ * 兜底只是「宁可照常出图也别直接报错」；回退时往 stderr 写一行警告，免得这个毛病又悄悄回来。
+ */
+function resolveNodeExe() {
+  const candidates = [
+    process.env.DSH_NODE_EXE,
+    path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'dsh-runtimes', 'dsh-primary-runtime', 'dependencies', 'node', 'bin', 'node.exe'),
+  ]
+  for (const c of candidates) {
+    if (!c) continue
+    try {
+      if (fs.existsSync(c)) return c
+    } catch (e) { /* 换下一个候选 */ }
+  }
+  try {
+    process.stderr.write('[h-dsh-seedream] 未找到安装目录之外的 node.exe，回退用 process.execPath 起脚本；'
+      + '这会让子进程重新占住安装目录，升级改名可能撞 Windows error 32。请把 DSH_NODE_EXE 指向运行时 node.exe\n')
+  } catch (e) { /* stderr 不可写就只回退，不抛 */ }
+  return process.execPath
+}
+
+/**
  * 把（已由 Config 校验过形状的）配置解析成运行时形态。
  * 缺失项按内置默许值兜底；明显错配在**加载期**就 fail loud（官方：misconfiguration fails loud）。
  * @param raw - `apply` 第二参数收到的配置对象。
@@ -235,6 +300,7 @@ function resolveConfig(raw, ctx) {
     // 空串 = 用插件自带脚本（发布版的默认形态）
     scriptPath: pick(c.scriptPath, ''),
     qwenScriptPath: pick(c.qwenScriptPath, ''),
+    minimaxScriptPath: pick(c.minimaxScriptPath, ''),
     workspaceRoot: pick(c.workspaceRoot, ''),
     outDir: pick(c.outDir, 'seedream-out'),
     defaultModel: pick(c.defaultModel, 'lite'),
@@ -259,6 +325,7 @@ function resolveConfig(raw, ctx) {
   }
   cfg.scriptAbs = resolveScript(cfg.scriptPath, 'draw.cjs')
   cfg.qwenScriptAbs = resolveScript(cfg.qwenScriptPath, 'qwen-draw.cjs')
+  cfg.minimaxScriptAbs = resolveScript(cfg.minimaxScriptPath, 'minimax-draw.cjs')
   cfg.outDirAbs = path.isAbsolute(cfg.outDir) ? cfg.outDir : path.resolve(cfg.workspaceRoot, cfg.outDir)
   // Seedream 脚本缺失＝致命（老通路，fail loud）；千问脚本缺失留到真用到时报可读错误
   // （不然新链路会把已验收的老链路一起拖垮）。
@@ -327,7 +394,7 @@ function modelOptions(current) {
   const keys = MODEL_KEYS.includes(current) ? [current, ...MODEL_KEYS.filter((k) => k !== current)] : MODEL_KEYS
   return keys.map((k) => {
     const m = MODELS[k]
-    const where = m.family === 'qwen' ? '千问' : 'Seedream'
+    const where = m.family === 'qwen' ? '千问' : (m.family === 'minimax' ? 'MiniMax' : 'Seedream')
     return {
       label: k + ' — ' + m.label + '［' + where + '］' + (k === current ? '（推荐）' : ''),
       description: m.note + '；单次最多 ' + m.maxN + ' 张，参考图最多 ' + m.maxRefs + ' 张。',
@@ -505,7 +572,7 @@ function validateArgs(args, cfg) {
   // 单次张数上限按模型走（Pro 只有 1 张；千问 3.0 最多 6 张）——脚本侧也会报 400，这里提前拦成可读错误。
   if (n > meta.maxN) {
     throw new Error(model + '（' + meta.label + '）单次最多 ' + meta.maxN + ' 张，收到 n=' + n
-      + (meta.maxN === 1 ? '（该档只出单张，组图请选 lite / 4-5 / 4-0 / qwen-3.0）' : '。'))
+      + (meta.maxN === 1 ? '（该档只出单张，组图请选 5-5 / lite / 4-0 / qwen-3.0）' : '。'))
   }
   const refImages = a.refImages === undefined ? [] : a.refImages
   if (!Array.isArray(refImages) || refImages.some((r) => typeof r !== 'string' || r.trim() === '')) {
@@ -520,7 +587,9 @@ function validateArgs(args, cfg) {
   if (a.format !== undefined && meta.family === 'qwen' && a.format !== 'png') {
     throw new Error('千问出图固定 PNG：不要传 format=' + JSON.stringify(a.format) + '。')
   }
-  return { prompt: a.prompt, model, size, n, refImages, format: a.format }
+  // MiniMax 默认 jpeg：4K PNG 单张约 24MB，会超会话附件 20MB 上限（图能落盘但内嵌不进对话）。
+  const format = a.format === undefined && meta.family === 'minimax' ? 'jpeg' : a.format
+  return { prompt: a.prompt, model, size, n, refImages, format }
 }
 
 export function apply(ctx, config) {
@@ -530,9 +599,10 @@ export function apply(ctx, config) {
   ctx.effect(() => ctx.tools.register(defineTool({
     name: 'seedream_draw',
     description: [
-      '生成图片并立刻下载落盘到工作区。两个后端任选：',
-      '· Seedream（火山方舟）：lite / pro / 4-5 / 4-0；',
-      '· 千问（阿里云百炼）：qwen-3.0-pro / qwen-3.0，支持图生图/编辑（参考图≤3）。',
+      '生成图片并立刻下载落盘到工作区。三个后端任选：',
+      '· Seedream（火山方舟）：5-5 / pro / lite / 4-0；',
+      '· 千问（阿里云百炼）：qwen-3.0-pro / qwen-3.0，支持图生图/编辑（参考图≤3）；',
+      '· MiniMax（开放平台）：minimax-h3 / minimax-h3-fast（MiniMax-H3-Image），可组图≤10、参考图≤16，官方推荐 4K 档。',
       '何时用：需要产出一张（或一组）图片、插画、海报、壁纸时。',
       (cfg.confirmBeforeDraw
         ? '⚠ 本工具**出图前会自动弹窗**让用户确认「型号 + 分辨率」，以用户在弹窗里的选择为准；'
@@ -550,10 +620,10 @@ export function apply(ctx, config) {
       model: {
         type: 'string',
         enum: MODEL_KEYS,
-        description: '模型档位（默认 ' + cfg.defaultModel + '）。Seedream 走火山方舟；qwen-* 走阿里云百炼（需 DASHSCOPE_API_KEY）。',
+        description: '模型档位（默认 ' + cfg.defaultModel + '）。Seedream 走火山方舟；qwen-* 走阿里云百炼（需 DASHSCOPE_API_KEY）；minimax-* 走 MiniMax 开放平台（需 MINIMAX_CN_API_KEY）。',
       },
       size: { type: 'string', description: '尺寸档位 1K/2K/3K/4K，或显式像素 "宽x高"（如 "3072x1920"；千问上限 2048x2048）。' },
-      n: { type: 'integer', description: '组图张数：Seedream lite/4-5/4-0 ≤15、Pro 只能 1；千问 ≤6。' },
+      n: { type: 'integer', description: '组图张数：Seedream 5-5/lite/4-0 ≤15、Pro 只能 1；千问 ≤6。' },
       refImages: {
         type: 'array',
         items: { type: 'string' },
@@ -664,25 +734,30 @@ export function apply(ctx, config) {
         notes.push(a.model + ' 单次最多 ' + MODELS[a.model].maxN + ' 张，张数已从 ' + requested.n + ' 收敛为 ' + nFixed + '。')
       }
 
-      // ③ 路由到对应后端脚本（两族共用同一套 JSON 输出契约）
+      // ③ 路由到对应后端脚本（三族共用同一套 JSON 输出契约）
       const family = MODELS[a.model].family
-      const scriptAbs = family === 'qwen' ? cfg.qwenScriptAbs : cfg.scriptAbs
+      const scriptAbs = family === 'qwen' ? cfg.qwenScriptAbs
+        : (family === 'minimax' ? cfg.minimaxScriptAbs : cfg.scriptAbs)
       if (!fs.existsSync(scriptAbs)) {
         return {
           files: [], model: a.model, size: a.size, n: a.n, elapsedMs: 0, confirmed: picked.confirmed, note: '',
           error: '出图脚本不存在：' + scriptAbs,
-          errorDetail: '请检查插件 config 里的 scriptPath（Seedream）/ qwenScriptPath（千问）。',
+          errorDetail: '请检查插件 config 里的 scriptPath（Seedream）/ qwenScriptPath（千问）/ minimaxScriptPath（MiniMax）。',
         }
       }
 
-      const argv = [process.execPath, scriptAbs, a.prompt, '--json',
+      // argv[0] 走安装目录外的 node：用 process.execPath 会让子进程占住安装目录，升级改名撞 Windows error 32。
+      const argv = [resolveNodeExe(), scriptAbs, a.prompt, '--json',
         '--model', a.model, '--size', a.size, '--n', String(a.n)]
       for (const ref of a.refImages) argv.push('--image', ref)
-      // 千问脚本固定 PNG，没有 --format 选项；只有 Seedream 那条才传。
-      if (family === 'seedream' && a.format !== undefined) argv.push('--format', a.format)
+      // 千问脚本固定 PNG，没有 --format 选项；Seedream 与 MiniMax 支持显式格式才传。
+      if (family !== 'qwen' && a.format !== undefined) argv.push('--format', a.format)
       argv.push('--out', cfg.outDirAbs)
 
-      const timeoutMs = cfg.timeoutSec * 1000
+      // MiniMax 官方：服务端最长等待 600 秒、建议客户端超时不低于 600 ⇒ 用 max(config, 600) 兜住
+      // （config 的 300s 是 Seedream 口径；H3 的 4K/组图经常超过 5 分钟）。
+      const timeoutSec = family === 'minimax' ? Math.max(cfg.timeoutSec, 600) : cfg.timeoutSec
+      const timeoutMs = timeoutSec * 1000
       const timer = new AbortController()
       const onAbort = () => timer.abort()
       if (exec && exec.signal) {
@@ -717,7 +792,7 @@ export function apply(ctx, config) {
       } catch (e) {
         try { handle.terminate() } catch { /* 已退出 */ }
         if (exec && exec.signal && exec.signal.aborted) throw new Error('出图已取消。')
-        throw new Error('出图超时（>' + cfg.timeoutSec + 's）或子进程失败：' + String((e && e.message) || e))
+        throw new Error('出图超时（>' + timeoutSec + 's）或子进程失败：' + String((e && e.message) || e))
       } finally {
         if (exec && exec.signal) exec.signal.removeEventListener('abort', onAbort)
       }
@@ -775,7 +850,8 @@ export function apply(ctx, config) {
   })), 'seedream: tool')
 
   console.log('[h-dsh-seedream] 就绪：seedream_draw -> ' + cfg.scriptAbs
-    + '（千问 -> ' + cfg.qwenScriptAbs + '；默认 ' + cfg.defaultModel + '/' + cfg.defaultSize
+    + '（千问 -> ' + cfg.qwenScriptAbs
+    + '；MiniMax -> ' + cfg.minimaxScriptAbs + '；默认 ' + cfg.defaultModel + '/' + cfg.defaultSize
     + '；出图前弹窗确认=' + (cfg.confirmBeforeDraw ? '开' : '关') + '，落盘 ' + cfg.outDirAbs + '）')
   // 热重载探针（2026-09-15）：apply() 每次执行都打一行带 ISO 时间戳的日志。
   // 用途：日志里**多出这一行**即证明 cordis hmr 真的重载了本插件（且服务器未重启）。
@@ -807,9 +883,13 @@ function tailLines(text, n) {
 /** 退出码人话解释（按后端分开：两家脚本的 2 各自代表自己的 key 没配）。 */
 function explainExit(code, family) {
   if (code === 2) {
-    return family === 'qwen'
-      ? '多为缺少 DASHSCOPE_API_KEY（阿里云百炼），可跑本插件自带的 scripts/qwen-draw.cjs --check-key 核对'
-      : '多为缺少 ARK_API_KEY，可跑 draw.cjs --check-key 核对'
+    if (family === 'qwen') {
+      return '多为缺少 DASHSCOPE_API_KEY（阿里云百炼），可跑 qwen-draw.cjs --check-key 核对'
+    }
+    if (family === 'minimax') {
+      return '多为缺少 MINIMAX_CN_API_KEY（MiniMax 开放平台），可跑 工具\\minimax-image\\draw.cjs --check-key 核对'
+    }
+    return '多为缺少 ARK_API_KEY，可跑 draw.cjs --check-key 核对'
   }
   if (code === 1) return '脚本报错，细节见下面 stderr'
   return '非预期退出码'

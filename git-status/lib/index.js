@@ -113,7 +113,18 @@ export function apply(ctx) {
         const list = wr.list()
         if (Array.isArray(list)) {
           for (const w of list) {
-            const p = w && typeof w.path === 'string' ? w.path : ''
+            let p = w && typeof w.path === 'string' ? w.path : ''
+            // 2026-12-29: 当前 workspace 记录不带 path（只有 defaultEnvironmentId），
+            // 真实目录要用官方 environments.mainDirectory(envId) 取；w.path 仅作旧数据兜底。
+            if (!p && w && w.defaultEnvironmentId) {
+              try {
+                const envs = wr.environments
+                if (envs && typeof envs.mainDirectory === 'function') {
+                  const dir = envs.mainDirectory(w.defaultEnvironmentId)
+                  if (typeof dir === 'string' && dir) p = dir
+                }
+              } catch (e) { /* 单个环境取不到 → 继续下一个工作区 */ }
+            }
             if (p) out.push(path.resolve(p))
           }
         }

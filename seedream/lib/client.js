@@ -195,9 +195,13 @@ window.__ModuleLoader__.load({
     /**
      * 模型族 → 展示品牌。
      * 2026-09-18 起同一个工具（seedream_draw）带两个后端：qwen-* 走阿里云百炼千问，其余走火山方舟 Seedream。
+     * 2026-12-14 起加第三个后端：minimax-* 走 MiniMax 开放平台（MiniMax-H3-Image）。
      */
     function brandOf(model) {
-      return (typeof model === 'string' && model.indexOf('qwen') === 0) ? '千问' : 'Seedream'
+      if (typeof model !== 'string') return 'Seedream'
+      if (model.indexOf('qwen') === 0) return '千问'
+      if (model.indexOf('minimax') === 0) return 'MiniMax'
+      return 'Seedream'
     }
 
     function SeedreamCard(props) {
