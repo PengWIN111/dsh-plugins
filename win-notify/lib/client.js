@@ -40,7 +40,9 @@ window.__ModuleLoader__.load({
     // 0.1.5 适配（预防性加固）：'slots' 走 cordis 声明式注入（inject），不再
     // ctx.get('slots') 裸取 —— alpha.3 教训：裸取无等待语义，激活时序一变就
     // 返回 undefined 被静默跳过（设置页开关/拖拽手柄整块消失，无报错）。
-    var inject = ['timer', 'slots'];
+    // 2026-12-28（DSH 0.4.0-rc.1）：客户端已无 `timer` 服务，且本插件从未用过 ctx.timer；
+    // 继续声明会让注入永远等不齐 → 卡在「waiting for activation」。只等真正用到的 `slots`。
+    var inject = ['slots'];
     function apply(ctx) {
       var slots = ctx.slots;
       function httpGet(path) {
