@@ -4,6 +4,8 @@ Gives each team teammate in DeepSeek Harness its own provider, model, reasoning 
 
 > DSH plugin for DeepSeek Harness desktop · 依赖：无外部程序、无 API Key（需宿主提供编队服务；peer 依赖 `@deepseek-ai/cordis` / `@deepseek-ai/schemastery` 由 DSH 自带）
 
+> **【2026-11-30 停用警示】** 本机运行版 `0.2.2-rc.5` 的 `dsh-agent-team` 已无 `spawnTeammate`，本插件的队员名采集点（`lib/core.js:215`）会落 `method-missing`，健康行仍显示「注入正常」（假绿）。**插件当前已停用**（不在 `dsh.profile.bundles`）；启用前必须先改造采集点：改用 `spec.name`，见 `文档\DSH升级0.2.2-rc.2-兼容性预检-2026-11-12.md` §10。
+
 ## 它做什么
 
 - **补原生编队的缺口**：`spawn_teammate` 的参数里没有 `model`，队员只能继承队长的路由与套装。本插件在**每次 spawn 时**按队员名补上 `agentOptions`（`provider` / `model` / `reasoningEffort`）与 `agentPreset`。
@@ -84,7 +86,7 @@ dsh plugin --profile desktop add h-dsh-team-model
 **全部本地，无网络请求。**
 
 - 配置由 DSH 的 profile 设置层承载（`cordis.patch.yml` 里插件的 `config` 行），不离开本地。
-- 打开 `debug` 时，探针文件 `.team-model-probe.jsonl` 落在 profile 根（`%USERPROFILE%\.dsh\profiles\desktop\`），只记录规则命中的档位与注入的 `agentOptions`，供页头健康行读取。
+- 打开 `debug` 时，探针文件 `.team-model-probe.jsonl` 落在 profile 根目录（`%USERPROFILE%` 下 `.dsh` 里的当前 profile），只记录规则命中的档位与注入的 `agentOptions`，供页头健康行读取。
 - 插件不发起外部请求、不上报任何使用数据；模型调用本身由 DSH 宿主发出，与本插件无关。
 
 ## 依赖与限制
@@ -92,7 +94,7 @@ dsh plugin --profile desktop add h-dsh-team-model
 - 依赖宿主的两个**内部方法名**：`subagents.startActivation`（旧宿主叫 `startContinuable`，两个名字都会探）与 `agentTeams.spawnTeammate`。这不是公开 API，**DSH 升级可能改名**；改名后包装装不上，健康行会明确给出「已装但注入点失效（injectMethod missing）」或「没有包装上任何方法（宿主方法名可能又变了）」——看到黄灯就是这种情况，不是配置写错。
 - 队员名靠 `AsyncLocalStorage` 从 `spawnTeammate` 传播到注入点；**不经编队 `spawnTeammate` 拉起的子代理没有名字**，因此不会命中任何规则（这正好是「只管队员、不管普通子代理」的边界）。
 - 页头那句「队员递归：已封顶（全局 maxDepth=1）」是写死的提示文案，不是本插件的配置项，也不代表本插件在限制递归。
-- 探针文件 `.team-model-probe.jsonl`：默认落在 profile 根（`%USERPROFILE%\.dsh\profiles\desktop\`），没有 profile 上下文时退化到插件目录的上一级。健康行只读它末尾 16 KB；打开 `debug` 后它会持续增长，可随时删掉。
+- 探针文件 `.team-model-probe.jsonl`：默认落在 profile 根目录（`%USERPROFILE%` 下 `.dsh` 里的当前 profile），没有 profile 上下文时退化到插件目录的上一级。健康行只读它末尾 16 KB；打开 `debug` 后它会持续增长，可随时删掉。
 - 插件**不校验** `model` 是否真实存在：设置页会用模型目录做提示与校验，但手工改 patch 能写入不存在的路由，错误要等到 spawn 时才由宿主报出。
 - 注入用「实例 + 原型」两层包装（任一层失效另一层兜住，不会重复执行）；注册与卸载都走 `ctx.effect`，关掉插件行会还原原型，不留全局状态。
 - client 半身是手写 bundle（`window.__ModuleLoader__.load`）：改 `lib/client.js` 由客户端 HMR 生效，不用重启；改 `lib/index.js` / `config.js` / `core.js`（host 半身）需重启。
