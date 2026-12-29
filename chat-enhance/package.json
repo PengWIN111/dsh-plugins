@@ -1,8 +1,8 @@
 {
   "name": "h-dsh-chat-enhance",
-  "version": "0.1.0",
+  "version": "0.2.2",
   "private": true,
-  "description": "聊天增强：把官方网页端/App 每轮携带的用户元信息（日期,星期,所在地,平台,语言）与身份行注入到 DSH 会话。",
+  "description": "聊天增强：把官方网页端/App 每轮携带的用户元信息（日期,星期,所在地,平台,语言）与身份行注入到 DSH 会话，并提供可命名、可视化编辑的人格档案库（设置 → 聊天增强）。",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -34,7 +34,7 @@
   ],
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.2-0 <0.3.0"
+    "dsh": ">=0.2.2-0 <0.4.0"
   },
   "dsh": {
     "bundle": {

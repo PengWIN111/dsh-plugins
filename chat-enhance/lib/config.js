@@ -8,6 +8,14 @@
  * 契约真源是本文件导出的四个函数；index.js 只负责接线，不另写一份格式化逻辑。
  */
 
+import {
+  normalizePersonas,
+  migrateLegacy,
+  builtinPersonas,
+  resolveActive,
+  CUSTOM_MAX_CHARS,
+} from './persona.js'
+
 /** 一个键都不写时的完整口径。patch 里的 config 与它对齐。 */
 export const DEFAULTS = Object.freeze({
   enabled: true,
@@ -37,9 +45,20 @@ export const DEFAULTS = Object.freeze({
     /** 段序：紧跟人格前缀（0），远早于各类策略段（500+）。 */
     order: 100,
   }),
-  /** 人格风格。`off` = 保持 DSH 原样；`fish` = 大肥鱼；`custom` = 用 customText。 */
+  /**
+   * 人格档案库。
+   *
+   * **数组整体**标 volatile（见 index.js 的 Config 注释）：schemastery 不允许在
+   * 数组元素内部标 volatile（实测抛 `$.personas.*.text volatile fields require a fixed
+   * object path without an enclosing volatile field`），只能标整体。
+   * 代价是改一条档案正文要重写整个数组；档案体积很小，可接受。
+   */
+  personas: Object.freeze([]),
+  /** 当前激活的档案 id。**空串 = 使用 DSH 原厂人格**（这是唯一的「关闭」开关）。 */
+  activeId: '',
+  /** @deprecated 旧字段，仅用于迁移；迁移完不再写回。 */
   style: 'off',
-  /** `style: 'custom'` 时的人格正文。 */
+  /** @deprecated 旧字段，仅用于迁移。 */
   customText: '',
 })
 
@@ -59,10 +78,12 @@ const isPlainObject = (value) =>
  *   · meta.enabled / identity.enabled 同样的错 ⇒ 元信息与身份行全被判定为关；
  *   · 三处类型告警合成 `config:notes(3)`，但分支名看起来「正常」，极难定位。
  *
- * 注意：只有**标了 volatile 的叶子字段**是访问器；分组对象（meta / identity）本身是普通对象。
+ * 注意：只有**标了 volatile 的字段**是访问器；分组对象（meta / identity）本身是普通对象。
+ * 数组**整体**标 volatile 时同样是访问器，`get()` 返回的是完整的普通数组
+ * （实测：2 条档案能完整取回，元素内的对象字段也都在）。
  *
  * @param {unknown} value - 可能是访问器，也可能已经是标量。
- * @returns {unknown} 拆开后的标量；非访问器原样返回。
+ * @returns {unknown} 拆开后的值；非访问器原样返回。
  */
 const unwrapVolatile = (value) => {
   if (value === null || typeof value !== 'object') return value
@@ -97,6 +118,9 @@ const asText = (value, fallback, maxLength) => {
   if (trimmed.length === 0) return fallback
   return trimmed.length > maxLength ? trimmed.slice(0, maxLength) : trimmed
 }
+
+/** 可为空字符串的宽松读取：与 asText 的区别是**不把空串当缺失**。 */
+const asString2 = (value) => (typeof value === 'string' ? value.trim() : '')
 
 const asOrder = (value, fallback) => {
   const numeric = typeof value === 'number' ? value : Number(value)
@@ -159,20 +183,51 @@ export function normalizeConfig(raw) {
   if (meta.location.includes(',')) notes.push('meta.location: 含英文逗号，会破坏五段结构，已替换为空格')
   meta.location = meta.location.replace(/,/g, ' ')
 
-  // style：只做形状收敛，语义（未知值怎么办、customText 空怎么办）由 lib/persona.js 的
-  // resolveStyle 决定，避免两处各写一套判断。
-  const rawStyle = flat.style
-  const style = typeof rawStyle === 'string' ? rawStyle.trim() : DEFAULTS.style
-  if (rawStyle !== undefined && typeof rawStyle !== 'string') {
-    notes.push(`style: 期望字符串，收到 ${JSON.stringify(rawStyle)}，按 ${DEFAULTS.style}`)
-  }
-  const rawCustom = flat.customText
-  const customText = typeof rawCustom === 'string' ? rawCustom : DEFAULTS.customText
-  if (rawCustom !== undefined && typeof rawCustom !== 'string') {
-    notes.push('customText: 期望字符串，按空处理')
+  // ── 人格档案库 ───────────────────────────────────────────────────────────
+  //
+  // 迁移规则（主人 2026-11-24 定：自动搬家，保留现在这套）：
+  //   配置里**完全没有** `personas` 键 ⇒ 认为是升级前的老配置，按 style/customText 迁移一次。
+  //   只要 `personas` 键存在（哪怕是空数组）⇒ 用户已经在新界面里动过，绝不覆盖。
+  //
+  // 为什么用「键是否存在」而不是「是否为空」判：新界面里用户完全可能把所有档案删光、
+  // 只留原厂；若按「空就迁移」，一删光就又被旧的 style=fish 变回去，人设自己长回来。
+  const hasPersonasKey = Object.prototype.hasOwnProperty.call(flat, 'personas')
+  const rawPersonas = flat.personas
+
+  let personas
+  let activeId
+  if (hasPersonasKey) {
+    const normalized = normalizePersonas(rawPersonas)
+    personas = normalized.personas
+    for (const note of normalized.notes) notes.push(note)
+    activeId = asString2(flat.activeId)
+    if (flat.activeId !== undefined && typeof flat.activeId !== 'string') {
+      notes.push(`activeId: 期望字符串，收到 ${JSON.stringify(flat.activeId)}，按空处理`)
+    }
+  } else {
+    // 老配置：迁移一次。style/customText 只在这里被读，之后不再参与运行。
+    const legacyStyle = flat.style
+    const legacyCustom = flat.customText
+    const migrated = migrateLegacy({ style: legacyStyle, customText: legacyCustom })
+    personas = migrated.personas
+    activeId = migrated.activeId
+    // 只在**真的搬了东西**时记一条：全新安装（两个旧字段都没写）走默认值，
+    // 那不是「迁移」，记下来只会让「无告警」这类断言误报。
+    const reallyMigrated = migrated.activeId !== ''
+    if (reallyMigrated) notes.push(`migrate: ${migrated.note}`)
+    if (legacyStyle !== undefined && typeof legacyStyle !== 'string') {
+      notes.push(`style: 旧字段期望字符串，收到 ${JSON.stringify(legacyStyle)}`)
+    }
+    if (legacyCustom !== undefined && typeof legacyCustom !== 'string') {
+      notes.push('customText: 旧字段期望字符串，按空处理')
+    }
   }
 
-  return { config: { enabled, meta, identity, style, customText }, notes }
+  // 保留旧字段原值，只为诊断与兼容读取（运行期不再使用）。
+  const style = typeof flat.style === 'string' ? flat.style.trim() : DEFAULTS.style
+  const customText = typeof flat.customText === 'string' ? flat.customText : DEFAULTS.customText
+
+  return { config: { enabled, meta, identity, personas, activeId, style, customText }, notes }
 }
 
 /** 语言字段 → Intl 用的 locale。只区分中文/非中文，与官方两个取值对齐。 */
@@ -363,4 +418,31 @@ export function buildMetaContextText(options = {}) {
 export function buildIdentityText(config) {
   if (config?.identity?.enabled !== true) return ''
   return String(config.identity.text ?? '').trim()
+}
+
+/**
+ * **运行期**读取当前激活的人格正文（缺陷 B 的修复基础）。
+ *
+ * 为什么必须单独一个函数、而不是在 apply 时算好存起来：
+ *   宿主把 volatile 字段以访问器形式传进来，`apply` 只在装载时跑一次；
+ *   若那时就算出正文存进闭包，之后用户在设置页改配置，闭包里的旧值永远不会变 ——
+ *   「改完保存」就成了假开关（2026-11-24 查实，见 docs/需求-人设管理.md §4.1）。
+ *
+ * 所以：apply 只保存**访问器引用**，每次真正要装配人格时（新 agent 创建）
+ * 调本函数现读现算。读的是访问器 ⇒ 拿到的是那一刻的最新值。
+ *
+ * @param {object} rawConfig - apply 收到的原始配置（可能含访问器）。
+ * @returns {{ id: string, text: string, note: string }}
+ */
+export function readActivePersona(rawConfig) {
+  try {
+    const source = isPlainObject(rawConfig) ? rawConfig : {}
+    // 只拆这两个字段：其它字段在 apply 时已经归一化过了，这里每轮都拆太浪费。
+    const personas = unwrapVolatile(source.personas)
+    const activeId = unwrapVolatile(source.activeId)
+    return resolveActive({ personas, activeId })
+  } catch {
+    // 读失败不能让人格装配整个断掉：退回原厂（不注入）永远安全。
+    return { id: '', text: '', note: '读取人格配置失败 ⇒ 退回原厂' }
+  }
 }

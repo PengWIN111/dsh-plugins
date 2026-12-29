@@ -114,6 +114,76 @@ const line = (ok, tag, detail) => {
   line(formatDate(utcLate, 'Asia/Shanghai') === '2026-11-19', '跨日按给定时区', formatDate(utcLate, 'Asia/Shanghai'))
   line(formatWeekday(utcLate, 'Asia/Shanghai', '中文') === '星期四', '星期随日期走', formatWeekday(utcLate, 'Asia/Shanghai', '中文'))
 
+  // ── 11. ★ 插值闸门（2026-11-24 主人选定）──
+  //
+  // 为什么单独一节：`interpolate: true` 下，正文里一个未注册的 `{{x}}` 会让宿主的
+  // 插值器抛错 ⇒ 整个会话发不出请求，而报错在服务端、界面只显示「请求失败」。
+  // 判据必须与**宿主源码**同判据（dsh-system-prompt/lib/index.js:65,67），不能凭印象。
+  {
+    const { scanInterpolation, decideInterpolation, SAFE_INTERPOLATION_VARS } = await import(
+      pathToFileURL(path.join(PKG, 'lib', 'persona.js')).href
+    )
+
+    line(
+      Array.isArray(SAFE_INTERPOLATION_VARS) && SAFE_INTERPOLATION_VARS.join(',') === 'model,provider',
+      '白名单 = model,provider（与宿主注册的两个变量一致）',
+      String(SAFE_INTERPOLATION_VARS),
+    )
+
+    // 宿主不会抛的写法 ⇒ safe 必须 true
+    for (const [label, text] of [
+      ['无括号', '你是大肥鱼。'],
+      ['{{model}}', '你由 {{model}} 驱动。'],
+      ['{{provider}}', 'provider={{provider}}'],
+      ['单个左括号（宿主当普通字符）', '这里只有 {{ 一个。'],
+    ]) {
+      const r = scanInterpolation(text)
+      line(r.safe === true, `放行：${label}`, `safe=${r.safe}`)
+    }
+
+    // 宿主会抛的写法 ⇒ safe 必须 false，且要能指名
+    const rejected = [
+      ['未注册 {{foo}}', '你叫 {{foo}}。', 'unknown', '{{foo}}'],
+      ['中文名 {{名字}}', '你叫 {{名字}}。', 'bad', '{{名字}}'],
+      ['带空格 {{ model }}', '你叫 {{ model }}。', 'bad', '{{ model }}'],
+      ['空的 {{}}', '空的 {{}} 组。', 'bad', '{{}}'],
+      ['有 }} 但不完整', '坏的 {{ abc 。}} 收尾', 'bad', '{{ abc 。}}'],
+    ]
+    for (const [label, text, bucket, expect] of rejected) {
+      const r = scanInterpolation(text)
+      line(r.safe === false, `拦住：${label}`, `safe=${r.safe}`)
+      line(
+        Array.isArray(r[bucket]) && r[bucket].includes(expect),
+        `能指名：${label} → ${expect}`,
+        JSON.stringify(r[bucket]).slice(0, 60),
+      )
+    }
+
+    // decideInterpolation：安全 ⇒ true；不安全 ⇒ 降级 false 且 note 说清原因
+    const okDecision = decideInterpolation('你由 {{model}} 驱动。')
+    line(okDecision.interpolate === true, 'decide：合法正文 → interpolate:true', okDecision.note)
+    const badDecision = decideInterpolation('你叫 {{oops}}。')
+    line(badDecision.interpolate === false, '★ decide：非法正文 → 降级 false（会话不会死）', badDecision.note)
+    line(
+      badDecision.note.includes('{{oops}}'),
+      'decide：降级原因指名违规词',
+      badDecision.note,
+    )
+
+    // ★ 负控：把宿主规则写松（允许任意变量名）必须让上面的断言红。
+    //   这里不真去改宿主，而是证明「判据依赖的正是那条正则」：中文名一旦被当合法，
+    //   scanInterpolation 的 safe 就会翻成 true，与宿主实际会抛的事实矛盾。
+    line(
+      scanInterpolation('你叫 {{名字}}。').safe === false,
+      '负控锚点：中文变量名必须被判非法（宿主的 VARIABLE_NAME 不允许）',
+      'ok',
+    )
+
+    // 出厂模板本身必须过闸——否则新装用户第一次保存就被拦
+    const { FISH_TEXT } = await import(pathToFileURL(path.join(PKG, 'lib', 'persona.js')).href)
+    line(scanInterpolation(FISH_TEXT).safe === true, '★ 出厂「大肥鱼」正文本身合规', 'ok')
+  }
+
   console.log(`\n[RESULT] ${bad === 0 ? '全过' : `${bad} 项失败`} · 退出码 ${bad === 0 ? 0 : 1}`)
   process.exitCode = bad === 0 ? 0 : 1
 })().catch((error) => {

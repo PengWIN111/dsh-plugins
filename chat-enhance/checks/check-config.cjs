@@ -43,8 +43,9 @@ const EXPECTED_VOLATILE_LEAVES = [
   'meta.instruction',
   'identity.enabled',
   'identity.text',
-  'style',
-  'customText',
+  // 人格档案库（2026-11-24 起）：数组**整体** volatile，元素内字段不标。
+  'personas',
+  'activeId',
 ]
 
 ;(async () => {

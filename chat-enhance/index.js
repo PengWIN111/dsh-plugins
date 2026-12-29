@@ -27,9 +27,10 @@ import {
   buildMetaContextText,
   buildIdentityText,
   resolveTimeZone,
+  readActivePersona,
   DEFAULTS,
 } from './lib/config.js'
-import { resolveStyle, STYLES, CUSTOM_MAX_CHARS } from './lib/persona.js'
+import { styleSize, FISH_TEXT, BUILTIN_FISH_ID, decideInterpolation } from './lib/persona.js'
 import { loadSchema } from './lib/kernel.js'
 
 export const name = 'h-dsh-chat-enhance'
@@ -109,12 +110,32 @@ export const Config = Schema === undefined
         enabled: Schema.boolean().default(false).description('注入官方身份行').volatile(),
         text: Schema.string().default('该助手为DeepSeek，由深度求索公司创造。').volatile(),
       }).description('身份行'),
-      style: Schema.string()
-        .default('off')
-        .description('人格风格：off / fish（大肥鱼）/ custom')
+      // ── 人格档案库 ──
+      //
+      // 血管注意：**数组整体**标 volatile，元素内的字段一律不标。
+      // schemastery 实测（2026-11-24）：元素内标 volatile 会抛
+      //   `$.personas.*.text volatile fields require a fixed object path
+      //    without an enclosing volatile field`
+      // 只能标整体；此时 `config.personas.get()` 返回完整普通数组（已验证）。
+      // 代价：改一条档案要重写整个数组（设置页整段 set 一次即可）。
+      //
+      // 为什么不标在元素上也能「就地生效」：整体 volatile 的访问器本身就是实时的，
+      // 每次 get() 都拿那一刻的值 —— 这正是缺陷 B 所需要的行为。
+      personas: Schema.array(
+        Schema.object({
+          id: Schema.string().default(''),
+          name: Schema.string().default(''),
+          text: Schema.string().default(''),
+        }),
+      )
+        .default([])
+        .description('人格档案库：{id,name,text} 数组；同一时刻只激活一个')
         .volatile(),
-      customText: Schema.string().default('').description('style=custom 时的人格正文').volatile(),
-    }).description('聊天增强：用户元信息 + 人格风格')
+      activeId: Schema.string()
+        .default('')
+        .description('当前激活的档案 id；**留空 = 使用 DSH 原厂人格**')
+        .volatile(),
+    }).description('聊天增强：用户元信息 + 人格档案')
 
 /**
  * 预设人格段的**固定段名**（宿主 `PERSONA_PREFIX_SECTION` 的字面值）。
@@ -357,7 +378,7 @@ export function apply(ctx, rawConfig) {
       branches.push('identity:off')
     }
 
-    // —— 人格风格（系统提示段，覆盖预设 persona） ——
+    // —— 人格档案（系统提示段，覆盖预设 persona） ——
     //
     // 关键机制（宿主 0.2.2-rc.5 已核）：
     //  · `systemPrompt.section()` 落在**调用 ctx 的作用域**上；`ScopedLayers.merge()` 的规则是
@@ -366,18 +387,25 @@ export function apply(ctx, rawConfig) {
     //    「per-agent override 请走 agent.ctx」。
     //  ⇒ 全局注册同名段**不会**覆盖预设人格，两段都会进装配（人格叠加）。
     //    只有挂在 `agent.ctx` 上、且**沿用预设的段名** `deployment:persona-prefix`，才是真覆盖。
-    const style = resolveStyle({ style: config.style, customText: config.customText })
-    branches.push(`style:${style.id}`)
+    //
+    // ★ 缺陷 B 的修复（2026-11-24）★
+    //   原实现：apply 时用 resolveStyle(config) 算一次正文，存进闭包，所有 agent 共用。
+    //   ⇒ 配置虽是 volatile 就地更新，但这个闭包不重算 ⇒「设置页改完保存」永远不换人格。
+    //   现实现：闭包里只留 `rawConfig` 引用，**每次 agent/created 时现读现算**。
+    //   `readActivePersona` 内部走 volatile 访问器的 get()，拿到的是那一刻的最新值。
+    //   效果：设置页保存后，**新开的会话**用新人格；已在跑的会话保留旧段（与主人决策一致）。
+    const initialPersona = readActivePersona(rawConfig)
+    branches.push(`persona:${initialPersona.id || 'factory'}`)
 
-    if (config.enabled && style.text.length > 0) {
+    if (config.enabled) {
       const on = methodOf(ctx, 'on')
       if (!on) {
-        branches.push('style:no-on-method')
+        branches.push('persona:no-on-method')
       } else {
         // 每个 agent 一份；agent 销毁时随 agent.ctx 释放，插件卸载时由这里的 disposer 兜底
         //（practices.md：注册在别的 ctx 上就有两个所有者，两边都要能收干净）。
         const agentDisposers = new Map()
-        const installed = registerOnce(ctx, 'chat-enhance.style', () => {
+        const installed = registerOnce(ctx, 'chat-enhance.persona', () => {
           const off = on.call(ctx, 'agent/created', ({ agent } = {}) => {
             try {
               const agentCtx = agent && agent.ctx
@@ -385,25 +413,47 @@ export function apply(ctx, rawConfig) {
               const agentPrompt = readService(agentCtx, 'systemPrompt')
               const sectionFn = methodOf(agentPrompt, 'section')
               if (!sectionFn) {
-                diag({ stage: 'style-agent', ok: false, reason: 'no-section-on-agent-ctx' })
+                diag({ stage: 'persona-agent', ok: false, reason: 'no-section-on-agent-ctx' })
                 return
               }
-              const disposer = registerOnce(agentCtx, 'chat-enhance.style.agent', () =>
+
+              // ★ 现读现算：不缓存，每次新 agent 都按当前配置决定注不注、注什么。
+              const persona = readActivePersona(rawConfig)
+              if (persona.text.length === 0) {
+                // 退回原厂：**不注册**，让 DSH 自己的部署人格段生效。
+                // 注意这里不能注册一个空段——空段也会顶掉预设人格，导致「无人格」。
+                diag({ stage: 'persona-agent', ok: true, persona: 'factory', note: persona.note })
+                return
+              }
+
+              // ★ 插值闸门（2026-11-24 主人选定）：
+              //   `interpolate: true` 让正文能用 {{model}}，但宿主的插值是严格模式——
+              //   正文里出现任何未注册的 `{{x}}`，构造系统提示时直接抛
+              //   `unknown prompt variable`，那个会话之后每轮请求都发不出去。
+              //   这里在**注册那一刻**再判一次：脏配置（例如手工改了 profile）也要能跑，
+              //   降级成 interpolate:false 让文字原样进提示词，而不是让会话死掉。
+              const interpolation = decideInterpolation(persona.text)
+              if (!interpolation.interpolate) {
+                diag({ stage: 'persona-interpolation', ok: false, reason: interpolation.note })
+              }
+
+              const disposer = registerOnce(agentCtx, 'chat-enhance.persona.agent', () =>
                 sectionFn.call(agentPrompt, {
                   // 与预设同名才顶得掉；换名字只会多一段人格。
                   name: PERSONA_PREFIX_SECTION_NAME,
                   order: 0,
-                  text: style.text,
-                  // true：风格正文里的 {{model}} 由宿主按当前模型插值。
-                  interpolate: true,
+                  text: persona.text,
+                  // true：正文里的 {{model}} / {{provider}} 由宿主按当前模型插值。
+                  // 非法 {{…}} 已被 decideInterpolation 挡在上面，退成 false。
+                  interpolate: interpolation.interpolate,
                 }),
               )
               if (agent.session !== undefined) agentDisposers.set(agent.session, disposer)
-              diag({ stage: 'style-agent', ok: true, style: style.id })
+              diag({ stage: 'persona-agent', ok: true, persona: persona.id, interpolate: interpolation.interpolate })
             } catch (error) {
               // 同层重名会抛（例如预设与 agent.ctx 恰好同层）；这里必须吞掉，
-              // 否则一个 agent 装不上风格会让整个 agent/created 链断掉。
-              diag({ stage: 'style-agent', ok: false, error: messageOf(error) })
+              // 否则一个 agent 装不上人格会让整个 agent/created 链断掉。
+              diag({ stage: 'persona-agent', ok: false, error: messageOf(error) })
             }
           })
           return () => {
@@ -422,18 +472,20 @@ export function apply(ctx, rawConfig) {
             agentDisposers.clear()
           }
         })
-        branches.push(`style:${installed !== undefined ? 'wired' : 'install-failed'}`)
+        branches.push(`persona:${installed !== undefined ? 'wired' : 'install-failed'}`)
       }
     } else {
-      branches.push(`style:${config.enabled ? 'off' : 'skipped'}`)
+      branches.push('persona:skipped')
     }
 
     diag({
       stage: 'apply',
-      ok: registered.meta || registered.identity || style.text.length > 0,
+      ok: registered.meta || registered.identity || initialPersona.text.length > 0,
       branches: branches.join(' | '),
       registered,
-      style: style.id,
+      persona: initialPersona.id || 'factory',
+      personaNote: initialPersona.note,
+      personaSize: initialPersona.text.length > 0 ? styleSize(initialPersona.text) : null,
       timeZone: zone.timeZone,
       metaLine: (() => {
         try {
@@ -469,8 +521,13 @@ export const internals = Object.freeze({
   DEFAULTS,
   META_CONTEXT_NAME,
   IDENTITY_SECTION_NAME,
+  PERSONA_PREFIX_SECTION_NAME,
+  FISH_TEXT,
+  BUILTIN_FISH_ID,
   normalizeConfig,
   buildMetaContextText,
   buildIdentityText,
   resolveTimeZone,
+  readActivePersona,
+  styleSize,
 })

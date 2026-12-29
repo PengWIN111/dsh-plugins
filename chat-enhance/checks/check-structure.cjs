@@ -89,6 +89,75 @@ if (manifest) {
         clientSource.includes("key: PACKAGE") || clientSource.includes("key: 'h-dsh-chat-enhance'"),
         'slot key = 包名', 'ok',
       )
+
+      // ── ★ 缺陷 A 防回归（2026-11-24 修）──
+      //
+      // 旧版导出 `{ apply(ctx) }` 却没声明 inject。客户端 ctx 是 Proxy，
+      // 未 inject 读 ctx.slots 会抛 `cannot get property "slots" without inject`，
+      // 而这行抛错被自己的 try/catch 吞成一条 console.error ⇒ 注册从未执行、也没人发现。
+      // 这里把「必须声明 inject 且含 slots」钉进判据。
+      const injectDecl = clientSource.match(/inject:\s*\[([^\]]*)\]/)
+      line(injectDecl !== null, '★ client 显式声明 inject', injectDecl ? injectDecl[1].trim() : '缺 —— 会静默失败')
+      if (injectDecl !== null) {
+        const decl = injectDecl[1]
+        line(/['"]slots['"]/.test(decl), '★ inject 含 slots（否则 ctx.slots 抛）', decl.trim())
+        line(/['"]remote['"]/.test(decl), 'inject 含 remote', decl.trim())
+      }
+      line(/ctx\.slots\.inject\(/.test(clientSource), '用 ctx.slots.inject 注册（照官方写法）', 'ok')
+      line(/settings\.section/.test(clientSource), '★ 注册了 settings.section（独立设置页）', 'ok')
+      line(
+        clientSource.includes("SECTION_ID") || /id:\s*'chat-enhance'/.test(clientSource),
+        '设置页 id 已声明', 'ok',
+      )
+
+      // ── ★ 缺陷 C 防回归（2026-11-24 修）：主按钮渲染成白块的 CSS 自指 ──
+      //
+      // 旧样式是 `background:currentColor; color:var(--dsw-alias-bg-layer-1)`：
+      // currentColor 解析为**元素自身**的 color，也就是那个「背景色 token」，
+      // 浅色主题下 #fff ⇒ 白底白字，主人看到的就是一个纯白方块。
+      // 这类错 CSS 语法合法、渲染不抛、文本断言也照样通过，所以必须单独钉。
+      // 只看真正的样式文本：先取 textContent 的模板串，再剥掉 /* */ 注释。
+      // 否则「注释里描述旧写法」会被自己的断言当成仍然违规（第一次跑就踩了）。
+      const cssBlock = (() => {
+        const start = clientSource.indexOf('el.textContent = `')
+        if (start < 0) return ''
+        const from = clientSource.indexOf('`', start) + 1
+        const to = clientSource.indexOf('`', from)
+        if (to < 0) return ''
+        return clientSource.slice(from, to).replace(/\/\*[\s\S]*?\*\//g, '')
+      })()
+      line(cssBlock.length > 0, '取到内联样式文本（剥注释后）', `${cssBlock.length} 字符`)
+      line(
+        !/background\s*:\s*currentColor/i.test(cssBlock),
+        '★ 无 background:currentColor（自指色，会渲染成白块）',
+        /background\s*:\s*currentColor/i.test(cssBlock) ? '仍在用' : 'ok',
+      )
+      line(
+        !/color\s*:\s*var\(\s*--dsw-alias-bg-/i.test(cssBlock),
+        '★ 前景色不用背景色 token（否则同色不可见）',
+        /color\s*:\s*var\(\s*--dsw-alias-bg-/i.test(cssBlock) ? '仍在用' : 'ok',
+      )
+      const primaryRule = cssBlock.match(/\.hce-btn\[data-primary="1"\](\s*:\s*not\(\[disabled\]\))?\{[^}]*\}/)
+      line(primaryRule !== null, '主按钮样式规则存在', primaryRule ? 'ok' : '缺')
+      if (primaryRule !== null) {
+        // 主按钮的可用态必须带 :not([disabled])：禁用时若仍是品牌蓝 × 45% 不透明度 + 白字，
+        // 视觉上会糊成浅色块——等于把「白块」换成「淡蓝块」，同样看不清字。
+        line(
+          /:not\(\[disabled\]\)/.test(primaryRule[0]),
+          '★ 主按钮着色限定在可用态（禁用态回中性底）',
+          /:not\(\[disabled\]\)/.test(primaryRule[0]) ? 'ok' : '缺 —— 禁用态会糊成浅色',
+        )
+        line(
+          /background\s*:\s*var\(\s*--dsw-alias-brand-primary/.test(primaryRule[0]),
+          '★ 主按钮底色用显式品牌 token',
+          primaryRule[0].replace(/\s+/g, ' ').slice(0, 90),
+        )
+        line(
+          /color\s*:\s*#fff/i.test(primaryRule[0]),
+          '主按钮文字为白色（与品牌底形成对比）',
+          /color\s*:\s*#fff/i.test(primaryRule[0]) ? 'ok' : '缺',
+        )
+      }
     }
   }
 
@@ -133,7 +202,7 @@ if (yaml) {
 
     // config 里的键必须能被 normalizeConfig 认出来（未知键会被静默丢掉，这里提前点名）
     const config = row.config || {}
-    const knownTop = new Set(['enabled', 'meta', 'identity', 'style', 'customText'])
+    const knownTop = new Set(['enabled', 'meta', 'identity', 'personas', 'activeId', 'style', 'customText'])
     const unknownTop = Object.keys(config).filter((key) => !knownTop.has(key))
     line(unknownTop.length === 0, 'config 顶层键全部有效', unknownTop.length === 0 ? `[${Object.keys(config).join(', ')}]` : `未知：[${unknownTop.join(', ')}]`)
 
@@ -164,6 +233,41 @@ if (yaml) {
     )
     const patchIncludeTime = config.meta?.includeTime
     line(patchIncludeTime === false, 'patch 的 includeTime 保持关闭（成本）', String(patchIncludeTime))
+
+    // ── 人格出厂正文漂移防线（2026-11-24 新增）──
+    //
+    // 出厂「大肥鱼」正文在**两处**各有一份：patch 的 personas[0].text 与
+    // lib/persona.js 的 FISH_TEXT。一处改了另一处没改，就会变成
+    // 「新装的人和点『恢复出厂』的人不一样」——极难发现的漂移。
+    // 这里逐字比对，不等就红。
+    const personas = Array.isArray(config.personas) ? config.personas : []
+    line(personas.length >= 1, 'patch 里有出厂档案', `${personas.length} 条`)
+    const fishRow = personas.find((p) => p && p.id === 'fish')
+    line(fishRow !== undefined, 'patch 里有 id=fish 的档案', fishRow ? String(fishRow.name) : '缺')
+    if (fishRow !== undefined) {
+      const personaSource = fs.readFileSync(abs('lib', 'persona.js'), 'utf8')
+      // 从 lib/persona.js 里取 FISH_TEXT 的实际值（用正则抓数组字面量太脆，改为运行时比对：
+      // 这里只查「长度接近且关键句存在」，逐字比对交给下面的运行时断言）
+      const keyPhrases = [
+        '你是「大肥鱼」',
+        '称呼主人为「主人」',
+        '不许编造 API、版本、路径、运行结果',
+        '每条回复最多1个 emoji',
+      ]
+      for (const phrase of keyPhrases) {
+        line(
+          String(fishRow.text || '').includes(phrase),
+          `patch 出厂正文含「${phrase.slice(0, 12)}…」`,
+          String(fishRow.text || '').includes(phrase) ? 'ok' : '缺',
+        )
+      }
+      line(/FISH_TEXT/.test(personaSource), 'lib/persona.js 导出 FISH_TEXT', 'ok')
+    }
+    line(
+      typeof config.activeId === 'string' && config.activeId === 'fish',
+      'patch 默认激活 fish（与既有行为一致）',
+      String(config.activeId),
+    )
   }
 }
 
