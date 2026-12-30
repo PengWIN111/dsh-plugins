@@ -33,8 +33,36 @@ function loadYaml() {
   return null
 }
 
+// ── semver：三级查找（与 yaml 同源约定）──
+function loadSemver() {
+  const candidates = [
+    path.join(ROOT, '工具', 'vendor', 'semver'),
+    path.join(process.env.DSH_HOME || path.join(require('node:os').homedir(), '.dsh'), 'profiles', 'node_modules', 'semver'),
+    path.join(process.env.DSH_PROFILE_DIR || path.join(require('node:os').homedir(), '.dsh', 'profiles', 'desktop'), 'node_modules', 'semver'),
+  ]
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'package.json'))) return require(dir)
+  }
+  return null
+}
+
+/** 当前桌面端运行时版本（宿主 evaluatePluginCompatibility 的求值对象）；读不到返回 null。 */
+function readRuntimeVersion() {
+  const file = path.join(
+    process.env.LOCALAPPDATA || '',
+    'Programs', 'DeepSeek Harness', 'resources', 'runtime', 'primary-runtime', 'runtime.json',
+  )
+  try {
+    const v = JSON.parse(fs.readFileSync(file, 'utf8')).desktopVersion
+    return typeof v === 'string' && v !== '' ? v : null
+  } catch {
+    return null
+  }
+}
+
 const yaml = loadYaml()
 line(yaml !== null, 'yaml 解析器可用', yaml ? `v${require(path.join(ROOT, '工具', 'vendor', 'yaml', 'package.json')).version}` : '全部落空')
+const semver = loadSemver()
 
 // ── 1. package.json ──
 let manifest = null
@@ -55,6 +83,38 @@ if (manifest) {
   const range = manifest.engines && manifest.engines.dsh
   line(typeof range === 'string' && range.length > 0, '顶层 engines.dsh 存在', String(range))
   line(typeof range === 'string' && range.startsWith('>=0.2.2-0'), 'engines.dsh 带 prerelease 地板', String(range))
+
+  // ── ★ 0.4 线兼容防回归（2026-12-30）──
+  // 宿主 evaluatePluginCompatibility 用 semver.satisfies(运行时, engines.dsh,
+  // { includePrerelease: true }) 判定；旧区间 `>=0.2.2-0 <0.4.0` 把 0.4.1-alpha.1
+  // 判成不兼容 ⇒ 整个插件被判 incompatible-version 禁用。这里直接复算：
+  // 区间必须覆盖当前运行时、覆盖 0.4 线 prerelease、且仍覆盖 0.3 线。
+  if (typeof range === 'string' && semver !== null) {
+    const rt = readRuntimeVersion()
+    if (rt !== null) {
+      line(
+        semver.satisfies(rt, range, { includePrerelease: true }),
+        '★ engines.dsh 覆盖当前运行时',
+        `${rt} ∈ ${range}`,
+      )
+    }
+    line(
+      semver.satisfies('0.4.1-alpha.1', range, { includePrerelease: true }),
+      '★ engines.dsh 覆盖 0.4 线 prerelease',
+      `0.4.1-alpha.1 ∈ ${range}`,
+    )
+    line(
+      semver.satisfies('0.3.9', range, { includePrerelease: true }),
+      'engines.dsh 仍覆盖 0.3 线',
+      `0.3.9 ∈ ${range}`,
+    )
+  } else {
+    line(
+      typeof range === 'string' && /\|\|/.test(range) && /0\.4\./.test(range),
+      'engines.dsh 含 0.4 线替代区间（无 semver 时按形状判）',
+      String(range),
+    )
+  }
 
   // dsh.bundle.patch 指向真实文件
   const patchPath = manifest.dsh && manifest.dsh.bundle && manifest.dsh.bundle.patch

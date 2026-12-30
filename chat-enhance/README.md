@@ -134,7 +134,7 @@ schemastery 实测（2026-11-24）：
 ```powershell
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-pure.cjs       # 45 条 · 纯函数
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-apply.cjs      # 22 条 · 桩 ctx 真调 apply
-.\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-structure.cjs  # 78 条 · 清单/patch/locale/图标/client/按钮配色
+.\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-structure.cjs  # 81 条 · 清单/patch/locale/图标/client/按钮配色/engines 区间
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-live.cjs       # 12 条 · 实时性与去重
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-cost.cjs       # 12 条 · 体积与耗时预算
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-persona.cjs    # 41 条 · 人格覆盖机制与档案解析
@@ -145,11 +145,11 @@ schemastery 实测（2026-11-24）：
 .\工具\node24.cmd 项目\dsh-plugins\chat-enhance\checks\check-gate.cjs         # 8 条 · 点保存按钮验闸门（行为级）
 ```
 
-合计 **338 条断言**（45+22+78+12+12+41+10+24+65+21+8）。
+合计 **341 条断言**（45+22+81+12+12+41+10+24+65+21+8）。
 
 - `check-pure` 覆盖：归一化的兜底与告警、五段结构、跨日按给定时区、时区非法回落、`includeTime` 开关、地点逗号清理。
 - `check-apply` 覆盖：注册次数与参数、服务缺席、**敌意 Proxy ctx**、`ctx=null`、全抛 Proxy、注册抛错降级、provider 内部异常不外泄。
-- `check-structure` 覆盖：`engines.dsh` 必须在**顶层**、`insert.id/name` = 包名、config 键无拼写错、locale 无模板残留、图标大小、`files` 覆盖运行期文件；**client 必须声明 inject 且含 slots**（缺陷 A 防回归）、**主按钮配色不用自指色**（缺陷 C 防回归，见 §3.7）、patch 出厂正文关键句、`activeId` 默认值。
+- `check-structure` 覆盖：`engines.dsh` 必须在**顶层**且覆盖当前运行时与 0.4 线 prerelease（按宿主 `includePrerelease: true` 语义复算，防 0.4 升级后被判 incompatible-version）、`insert.id/name` = 包名、config 键无拼写错、locale 无模板残留、图标大小、`files` 覆盖运行期文件；**client 必须声明 inject 且含 slots**（缺陷 A 防回归）、**主按钮配色不用自指色**（缺陷 C 防回归，见 §3.7）、patch 出厂正文关键句、`activeId` 默认值。
 - `check-live` 覆盖：provider 是懒求值函数、跨日才变、**同日逐字节相同（故不重注入）**、`includeTime` 会打破去重、时区来源三档。
 - `check-cost` 覆盖：四档配置的体积上限、行数上限、formatter 缓存命中、**单次求值 < 120 µs**。
 - `check-persona` 覆盖：段名与 order、覆盖机制挂在 `agent.ctx`、**★ 人格正文必须每次现读（缺陷 B 防回归）**、档案解析的三条退回原厂路径、旧配置迁移、出厂副本深拷贝、token 公式、patch 与代码常量逐字一致。
