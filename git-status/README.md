@@ -38,9 +38,7 @@ Puts a dirty-file badge in the session header; one click lists uncommitted files
   比漏拦一条 `git add -A` 严重得多；漏拦靠 `unreadable` 计数暴露。
 - **已知绕过面**（不假装挡住）：`run_code`（PTC）里拼的命令、`cmd /c` / `pwsh -Command` 二段解析、
   `git -c … add`、把 `git add` 经 `xargs` 喂进去、以及任何不经 `pwsh` / `bash` 工具的写入。
-- **迁移自**：2026-11-03 从 `local-personal-superagent` 插件剥离而来（工作区级约束不该挂在业务插件上）。
-  `工具\hooks\git-add-guard.cjs --check` 有一条**反向断言**：superagent 侧一旦再出现
-  `createGitAddGuard` / `gitAddVerdictOf` 就报红——防止两份 guard 同时装、同一条命令判两次。
+- **独立成插件**：工作区级约束不该挂在业务插件上，避免业务插件停用时硬约束一起消失。
 
 ## 安装
 

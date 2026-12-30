@@ -143,8 +143,8 @@ const MODELS = {
     maxRefs: 3,
     note: '兼顾质量与速度｜PNG｜参考图≤3',
   },
-  // 2026-12-14 新增：MiniMax 开放平台（MiniMax-H3-Image / Highspeed），走工作区脚本
-  // 工具\minimax-image\draw.cjs（端点 api.minimax.cn/v1/images/generations，参考图走 /v1/images/edits）。
+  // 2026-12-14 新增：MiniMax 开放平台（MiniMax-H3-Image / Highspeed），走随包脚本
+  // scripts/minimax-draw.cjs（端点 api.minimax.cn/v1/images/generations，参考图走 /v1/images/edits）。
   // 官方推荐 4K 档效果最好；实测 4K 单张 PNG 约 24MB 会超会话附件 20MB 上限，
   // 故本档默认 output_format=jpeg（见 validateArgs 里的 format 默认值），4K 也就能正常内嵌。
   'minimax-h3': {
@@ -887,7 +887,7 @@ function explainExit(code, family) {
       return '多为缺少 DASHSCOPE_API_KEY（阿里云百炼），可跑 qwen-draw.cjs --check-key 核对'
     }
     if (family === 'minimax') {
-      return '多为缺少 MINIMAX_CN_API_KEY（MiniMax 开放平台），可跑 工具\\minimax-image\\draw.cjs --check-key 核对'
+      return '多为缺少 MINIMAX_CN_API_KEY（MiniMax 开放平台），可跑 scripts/minimax-draw.cjs --check-key 核对'
     }
     return '多为缺少 ARK_API_KEY，可跑 draw.cjs --check-key 核对'
   }

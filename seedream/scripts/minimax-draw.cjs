@@ -3,7 +3,7 @@
  * MiniMax 出图（MiniMax 开放平台 · MiniMax-H3-Image）
  * ---------------------------------------------------------------------------
  * 用法：
- *   node 工具\minimax-image\draw.cjs "一张……的海报" [选项]
+ *   node scripts/minimax-draw.cjs "一张……的海报" [选项]
  *
  * 关键事实（2026-12-14 核对官方文档 platform.minimax.cn/docs/api-reference/image-generation-h3-generations）：
  *   - 端点 文生图 POST https://api.minimax.cn/v1/images/generations
@@ -205,7 +205,7 @@ const USAGE = `
 ${C.bold('MiniMax 出图')} · MiniMax 开放平台 · MiniMax-H3-Image
 
 用法
-  node 工具\\minimax-image\\draw.cjs "提示词" [选项]
+  node scripts/minimax-draw.cjs "提示词" [选项]
 
 模型
   --model minimax-h3|minimax-h3-fast   默认 minimax-h3
@@ -237,9 +237,9 @@ ${C.bold('MiniMax 出图')} · MiniMax 开放平台 · MiniMax-H3-Image
   --help                        本帮助
 
 示例
-  node 工具\\minimax-image\\draw.cjs "一只橘猫趴在窗台上晒太阳，午后暖光，胶片质感"
-  node 工具\\minimax-image\\draw.cjs "水墨庐山云海，留白，竖幅" --size 2K --aspect 9:16
-  node 工具\\minimax-image\\draw.cjs "四个节气海报" --n 4 --size 2720x1536
+  node scripts/minimax-draw.cjs "一只橘猫趴在窗台上晒太阳，午后暖光，胶片质感"
+  node scripts/minimax-draw.cjs "水墨庐山云海，留白，竖幅" --size 2K --aspect 9:16
+  node scripts/minimax-draw.cjs "四个节气海报" --n 4 --size 2720x1536
 `
 
 function parseArgs(argv) {
@@ -336,7 +336,7 @@ function resolveKey() {
 const KEY_HELP = `
 没找到 MiniMax API Key（MINIMAX_API_KEY / MINIMAX_CN_API_KEY）。任选一种放法（${C.bold('不要把 key 发到对话里')}）：
 
-  A) 写进 ~\\.dsh\\.credentials.yaml 的 refs: 块下（本机已按此约定放了 MINIMAX_CN_API_KEY）
+  A) 写进 ~\\.dsh\\.credentials.yaml 的 refs: 块下（推荐）
      注意两空格缩进： refs:  /  （缩进）MINIMAX_CN_API_KEY: 你的key
      ⚠ 别放顶层！DSH 凭证文件只允许 version/refs/records 三个顶层键。
 
@@ -587,7 +587,7 @@ async function main() {
   const outFormat = o.format === 'jpg' ? 'jpeg' : o.format
   const ext = outFormat === 'jpeg' ? '.jpg' : '.' + outFormat
 
-  if (!o.prompt && !o.dryRun) die('缺少提示词。例：node 工具\\minimax-image\\draw.cjs "一只猫"')
+  if (!o.prompt && !o.dryRun) die('缺少提示词。例：node scripts/minimax-draw.cjs "一只猫"')
   if (o.prompt && o.prompt.length > 32000) die(`提示词 ${o.prompt.length} 字符，超过官方 32000 上限`)
 
   // 尺寸：档位（area）或显式像素（size），二选一 —— 官方明确两者不能同时传

@@ -1,12 +1,9 @@
 /**
  * h-dsh-git-status · lib/git-add-guard.js —— 「暂存整个工作区」的原生 guard（**规则本体**）
  *
- * 2026-11-03 从 `项目\个人superagent\local-personal-superagent\lib\guard-registry.js` 段 4
- * **原样搬来**（用户拍板：把 git add -A 这条硬约束从业务插件剥离，放进独立的 git-status 插件）。
- * 语义**一字未改**：同步、返回字符串即拒、`undefined` 放行、永不抛、fail-open ＋
- * `stats.unreadable` 计数、`lastHit` 只留 tool/hit。判定核心与 `工具\hooks\git-add-guard.cjs`
- * 的 `verdictOf` 仍**逐字同构**，由 `test\guard-git-add.contract.test.js` 用同一张用例表做两核同判。
- * （保留分号风格以便与来源逐字比对 —— 本包其它文件不用分号，**故意不统一**。）
+ * 规则语义：同步、返回字符串即拒、`undefined` 放行、永不抛、fail-open ＋
+ * `stats.unreadable` 计数、`lastHit` 只留 tool/hit。
+ * （保留分号风格 —— 本包其它文件不用分号，**故意不统一**。）
  *
  * ── 一 · 宿主原生 guard 是什么形态（一手取证 · 2026-11-03）───────────────────────
  *   · seam：**`ctx.tools.guard(fn)`** —— `dsh-tools/lib/types/index.js:531-533`
@@ -18,7 +15,7 @@
  *     第一个拒因 ⇒ **单调**：任何 guard 都不能 force-allow 别的 guard 已拒的调用。
  *   · 回调能拿到的：`:830` `{ ...base, arguments: deepFreeze(detached) }`，`base.name` 是工具名。
  *     **pwsh / bash 的命令串就在 `exec.arguments.command`**（Claude 桥接那一份等价字段是
- *     `payload.tool_input.command`，见 `工具/hooks/git-add-guard.cjs` 的 `decide()`）。
+ *     `payload.tool_input.command`）。
  *
  * ── 二 · 官方原型有没有对应物（项目纪律 #0）──────────────────────────────────────
  *   **有，且形态完全一致**：`src__app__sessions.ts:264`
@@ -26,13 +23,10 @@
  *   同文件 `:293` 亦为 `agent.ctx.tools.guard(() => … '…' : undefined)`。
  *   ⇒ 照官方形状抄，**没有任何自研注册机制**。
  *
- * ── 三 · 为什么这条约束不放在业务插件里（2026-11-03 用户拍板）────────────────────
- *   git add 是**工作区级**约束，与「个人 superagent 的工单/派发」没有关系；
- *   挂在业务插件上 ⇒ 该插件被禁用时硬约束一起消失。放进本插件（未提交角标，天然属于
- *   「git 纪律」这一层，且 profile 已双登记）＝职责归位。
- *   ⚠ **迁移最容易出的错不是搬漏，而是两边都还装着** ⇒ 同一条命令被判两次、两个日志各写
- *     一份。`工具\hooks\git-add-guard.cjs` 的 `--check` / `--native-probe` 里有专门的
- *     反向断言：superagent 侧只要还出现 `createGitAddGuard` / `gitAddVerdictOf` 就报红。
+ * ── 三 · 为什么这条约束由独立插件承担 ───────────────────────────────────────────
+ *   git add 是**工作区级**约束，不该挂在某个业务插件上：该插件被禁用时硬约束会一起消失。
+ *   放进本插件（未提交角标，天然属于「git 纪律」这一层）＝职责归位。
+ *   ⚠ 同一条命令只应有一个 guard 在判，避免被判两次、两个日志各写一份。
  *
  * ── 四 · 失败策略（与写域守卫**故意不同**，别照抄）──────────────────────────────
  *   本守卫 **fail-open**：`exec` 形状读不懂 / `arguments` 缺命令串 ⇒ 放行并计入
@@ -46,7 +40,7 @@
  *   **模型直接发给 shell 工具的命令串**——这正是旧 hook 的覆盖面，不缩也不夸。
  */
 
-/** 原生 guard 侧要判的 shell 工具名（与 `工具/hooks/hooks.json` 的两个 matcher 逐字一致） */
+/** 原生 guard 侧要判的 shell 工具名（pwsh / bash） */
 export const GIT_ADD_TOOLS = Object.freeze(['pwsh', 'bash']);
 /** 两段上线：`audit` 只记 would_deny 不拦，`deny` 才拦（与写域守卫同一套语义） */
 export const GIT_ADD_MODES = Object.freeze(['audit', 'deny']);
@@ -322,5 +316,5 @@ export function createGitAddGuard(opts = {}) {
 export const GIT_BLOCK_MESSAGE = (hit) => [
   '⛔ 本工作区禁用「暂存整个工作区」的 git 命令：命中 `' + hit + '`。',
   '原因：本工作区会同时有别的会话在写，`git add -A` / `git add .` 会卷走对方未提交的改动（已实测卷走 10 个文件）。',
-  '改用**显式点名**：`git add -- <路径1> <路径2>`；收尾请用 `node 工具\\收尾.cjs`（它只认点名路径）。',
+  '改用**显式点名**：`git add -- <路径1> <路径2>`。',
 ].join('\n');

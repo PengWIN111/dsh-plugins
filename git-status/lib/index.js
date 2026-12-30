@@ -66,8 +66,8 @@ const STATUS_TTL_MS = 2000  // 同一快照的最小复用间隔（并发合并�
 export function apply(ctx) {
   const { webServer } = ctx
 
-  // ---------- git add 硬约束（2026-11-03 从 superagent 插件剥离而来）----------
-  // 规则本体见 `lib/git-add-guard.js`（判定核心与 `工具\hooks\git-add-guard.cjs` 逐字同构）。
+  // ---------- git add 硬约束 ----------
+  // 规则本体见 `lib/git-add-guard.js`。
   // 登记 seam 是 `ctx.tools.guard(fn)`：同步、返回字符串即拒、`undefined` 放行、单调不可 force-allow。
   // 装不上只 warn：这条约束坏了不能把整个插件（连带未提交角标）拖下水。
   const warn = (msg) => {
@@ -86,9 +86,7 @@ export function apply(ctx) {
     }
     let dispose = null
     try {
-      // ⚠ `.install(` 必须紧邻构造行：`工具\hooks\git-add-guard.cjs` 的 `--native-probe` /
-      //   `--check` 用「createGitAddGuard 之后 800 字符内出现 .install(」判「已接线」；
-      //   把 onDecision 内联进构造调用会把距离撑长而**被漏检**（window 已由 300 放宽到 800）。
+      // ⚠ `.install(` 必须紧邻构造行（有的探针按「createGitAddGuard 之后 800 字符内出现 .install(」判接线）。
       gitAddGuard = createGitAddGuard({ mode: 'deny', onDecision: onGuardDecision, logger: warn })
       dispose = gitAddGuard.install(ctx.tools)
       logGuardLine({ event: 'native-guard', guard: 'git-add', action: 'install', ok: true, mode: gitAddGuard.mode })
