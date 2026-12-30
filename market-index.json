@@ -375,6 +375,45 @@
         }
       ],
       "icon": "chat-enhance/icon-180.png"
+    },
+    {
+      "name": "h-dsh-compact-dial",
+      "title": {
+        "en": "Compaction Dial",
+        "zh-cn": "压缩旋钮"
+      },
+      "description": {
+        "en": "Exposes the native context-compaction threshold, model policies, auto-compaction, retain-tail and summary model on a settings page.",
+        "zh-cn": "把 DSH 原生上下文压缩的阈值、适用模型、自动开关、保留原文与摘要模型暴露到设置页。"
+      },
+      "author": "PengWIN111",
+      "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/compact-dial#readme",
+      "repository": {
+        "url": "https://github.com/PengWIN111/dsh-plugins",
+        "directory": "compact-dial"
+      },
+      "metadata": {
+        "category": "usage",
+        "keywords": [
+          "compaction",
+          "context",
+          "threshold",
+          "压缩",
+          "阈值"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798601691,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PengWIN111/dsh-plugins",
+            "path": "compact-dial",
+            "commit": "2806e345261e54977808c17ab3715f63e043e148"
+          }
+        }
+      ]
     }
   ]
 }
