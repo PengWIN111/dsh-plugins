@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Compaction Dial",
+    "description": "Set the context-compaction trigger threshold in tokens for selected models, converted to the native ratio per model window, with automatic compaction, recent-tail retention and summarization model options."
+  }
+}

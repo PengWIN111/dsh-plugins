@@ -1,0 +1,57 @@
+{
+  "name": "h-dsh-compact-dial",
+  "version": "0.1.0",
+  "description": "把 DSH 原生上下文压缩的阈值、适用模型、自动开关、保留原文与摘要模型暴露到设置页",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "compaction",
+    "context-window"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PengWIN111/dsh-plugins.git",
+    "directory": "compact-dial"
+  },
+  "homepage": "https://github.com/PengWIN111/dsh-plugins/tree/main/compact-dial#readme",
+  "bugs": {
+    "url": "https://github.com/PengWIN111/dsh-plugins/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.4.0-rc.1 <1.0.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.1.0 <4.4.0",
+    "@deepseek-ai/schemastery": ">=3.19.0 <3.22.0"
+  },
+  "files": [
+    "lib",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ]
+}

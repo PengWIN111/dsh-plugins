@@ -1,0 +1,4 @@
+# 压缩旋钮（h-dsh-compact-dial）：把 5 个字段投影到各预设的 compaction-basic 行。
+- insert:
+    - id: h-dsh-compact-dial
+      name: h-dsh-compact-dial
